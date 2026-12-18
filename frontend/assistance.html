@@ -1,0 +1,783 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JourneyShield | Traveller Assistance</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+
+        :root {
+            --service-accent: #79e4c2;
+        }
+
+        [data-service="hotels"] {
+            --service-accent: #e8b66d;
+        }
+
+        [data-service="medical"] {
+            --service-accent: #64d9ae;
+        }
+
+        [data-service="transport"] {
+            --service-accent: #91aaff;
+        }
+
+        [data-service="precautions"] {
+            --service-accent: #c9a7ff;
+        }
+
+        [data-service="emergency"] {
+            --service-accent: #ff8585;
+        }
+
+        [data-service="essentials"] {
+            --service-accent: #54d6c2;
+        }
+
+        .service-hero {
+            min-height: 300px;
+            position: relative;
+            overflow: hidden;
+            padding: clamp(25px, 5vw, 60px);
+            border-radius: 25px;
+            border: 1px solid var(--border);
+            background:
+                radial-gradient(
+                    ellipse at top right,
+                    color-mix(
+                        in srgb,
+                        var(--service-accent) 22%,
+                        transparent
+                    ),
+                    transparent 65%
+                ),
+                var(--surface);
+        }
+
+        .service-hero h1 {
+            position: relative;
+            z-index: 1;
+            font-size: clamp(38px, 6vw, 68px);
+            max-width: 680px;
+        }
+
+        .service-hero p {
+            position: relative;
+            z-index: 1;
+            max-width: 550px;
+        }
+
+        .hero-symbol {
+            position: absolute;
+            top: 20%;
+            right: 7%;
+            font-size: clamp(100px, 18vw, 220px);
+            opacity: 0.18;
+            pointer-events: none;
+            animation: weatherFloat 6s ease-in-out infinite;
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+        }
+
+        .service-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 25px;
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            transition:
+                transform 0.3s,
+                border-color 0.3s,
+                box-shadow 0.3s;
+        }
+
+        .service-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--service-accent);
+            box-shadow: 0 10px 25px
+                color-mix(
+                    in srgb,
+                    var(--service-accent) 15%,
+                    transparent
+                );
+        }
+
+        .service-icon {
+            display: grid;
+            place-items: center;
+            width: 60px;
+            height: 60px;
+            font-size: 29px;
+            border-radius: 15px;
+            background: color-mix(
+                in srgb,
+                var(--service-accent) 15%,
+                var(--surface)
+            );
+        }
+
+        .service-card h3 {
+            margin-bottom: 0;
+        }
+
+        .service-card p {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .service-card .primary-button {
+            background: var(--service-accent);
+            color: #151820;
+        }
+
+        .location-notice {
+            border-left: 3px solid var(--service-accent);
+            padding-left: 14px;
+            font-size: 14px;
+        }
+
+        .emergency-link {
+            background: #a92e38 !important;
+            color: white !important;
+        }
+
+        .share-box {
+            margin-top: 20px;
+        }
+
+        .share-box input {
+            width: 100%;
+            margin-top: 12px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<header class="navbar">
+    <a href="index.html" class="logo">
+        JourneyShield
+    </a>
+
+    <nav>
+        <a href="index.html#climate">Climate Lens</a>
+        <a href="index.html#planner">Journey Planner</a>
+        <a href="index.html#results">Recovery Navigator</a>
+        <a href="index.html#assistance">Assistance</a>
+    </nav>
+</header>
+
+<main>
+
+    <!-- Dynamic service introduction -->
+
+    <section class="service-hero">
+
+        <span id="hero-symbol"
+            class="hero-symbol"
+            aria-hidden="true"></span>
+
+        <p class="eyebrow">JourneyShield assistance</p>
+
+        <h1 id="service-title"></h1>
+
+        <p id="service-description"></p>
+
+    </section>
+
+    <!-- Location search -->
+
+    <section class="panel">
+
+        <h2>Where do you need assistance?</h2>
+
+        <form id="location-form">
+
+            <div class="form-grid">
+                <label>
+                    City or location
+                    <input type="text"
+                        id="service-city"
+                        placeholder="Enter your city">
+                </label>
+            </div>
+
+            <button type="submit">Find Services</button>
+
+        </form>
+
+        <p id="service-status"
+            class="location-notice"
+            aria-live="polite"></p>
+
+    </section>
+
+    <!-- Service results -->
+
+    <section class="panel">
+        <h2 id="resource-heading">
+            Explore available resources
+        </h2>
+
+        <div id="service-list"
+            class="service-grid"></div>
+    </section>
+
+    <!-- Optional emergency location sharing -->
+
+    <section id="location-sharing"
+        class="panel" hidden>
+
+        <h2>Share your location</h2>
+
+        <p>
+            With your permission, create a location link
+            that you can share with a trusted contact.
+            This does not notify emergency responders.
+        </p>
+
+        <button id="get-location" type="button">
+            Get My Location
+        </button>
+
+        <div class="share-box">
+
+            <p id="location-message"
+                aria-live="polite"></p>
+
+            <input id="location-link"
+                aria-label="Location map link"
+                readonly hidden>
+
+            <button id="copy-location"
+                type="button" hidden>
+                Copy Location Link
+            </button>
+
+        </div>
+    </section>
+
+    <!-- Connected service recommendations -->
+
+    <section class="panel">
+
+        <h2>Related assistance</h2>
+
+        <div id="related-services"
+            class="service-grid"></div>
+
+    </section>
+
+</main>
+
+<footer>
+    JourneyShield · Frost Byte · Winter Hacks 2026
+</footer>
+
+<script>
+
+// ========================================
+// SERVICE DEFINITIONS
+// ========================================
+
+const services = {
+
+    hotels: {
+        name: "Stay Finder",
+        icon: "🏨",
+        description:
+            "Explore accommodation alternatives when a journey is interrupted or an overnight stay is needed.",
+
+        related: [
+            "transport",
+            "essentials",
+            "precautions"
+        ],
+
+        resources: [
+            ["🏨", "Hotels",
+                "Explore nearby accommodation.",
+                "hotels", null],
+
+            ["🛏️", "Budget stays",
+                "Find economical overnight options.",
+                "budget hotels", null],
+
+            ["🏡", "Guest houses and hostels",
+                "Explore alternative accommodation.",
+                "guest houses and hostels", null],
+
+            ["🌐", "Booking.com",
+                "Check live room availability and prices.",
+                null, "https://www.booking.com/"]
+        ]
+    },
+
+    medical: {
+        name: "Care Finder",
+        icon: "🏥",
+        description:
+            "Locate healthcare facilities and contact information. Confirm service availability with the facility.",
+
+        related: [
+            "emergency",
+            "essentials",
+            "transport"
+        ],
+
+        resources: [
+            ["🏥", "Hospitals",
+                "Find nearby hospital facilities.",
+                "hospitals", null],
+
+            ["🚑", "Emergency departments",
+                "Locate emergency medical facilities.",
+                "hospital emergency departments", null],
+
+            ["💊", "Pharmacies",
+                "Locate nearby pharmacies.",
+                "pharmacies", null],
+
+            ["☎️", "Emergency call",
+                "Call 112 in an actual emergency.",
+                null, "tel:112"]
+        ]
+    },
+
+    transport: {
+        name: "Mobility Hub",
+        icon: "🚆",
+        description:
+            "Discover transport alternatives and visit providers to check current fares and availability.",
+
+        related: [
+            "hotels",
+            "precautions",
+            "essentials"
+        ],
+
+        resources: [
+            ["🚆", "IRCTC",
+                "Explore railway journeys.",
+                null, "https://www.irctc.co.in/nget/"],
+
+            ["🚌", "redBus",
+                "Search intercity bus services.",
+                null, "https://www.redbus.in/"],
+
+            ["🚕", "Uber",
+                "Explore cab services.",
+                null, "https://www.uber.com/in/en/"],
+
+            ["🏍️", "Rapido",
+                "Explore bike taxi and ride options.",
+                null, "https://www.rapido.bike/"],
+
+            ["🚉", "Railway stations",
+                "Find stations near your selected location.",
+                "railway stations", null],
+
+            ["🚏", "Bus stations",
+                "Find nearby bus terminals.",
+                "bus stations", null]
+        ]
+    },
+
+    precautions: {
+        name: "Travel Guardian",
+        icon: "🛡️",
+        description:
+            "Access authoritative weather and environmental information before continuing your journey.",
+
+        related: [
+            "transport",
+            "hotels",
+            "emergency"
+        ],
+
+        resources: [
+            ["🌫️", "Official weather warnings",
+                "Check weather advisories from IMD.",
+                null, "https://mausam.imd.gov.in/"],
+
+            ["🍃", "Air quality information",
+                "Visit the Central Pollution Control Board.",
+                null, "https://cpcb.nic.in/"],
+
+            ["🌦️", "Journey climate conditions",
+                "Return to JourneyShield's climate dashboard.",
+                null, "index.html#climate"],
+
+            ["🔄", "Alternative journeys",
+                "Explore other journey options.",
+                null, "index.html#results"]
+        ]
+    },
+
+    emergency: {
+        name: "Emergency Assist",
+        icon: "🚨",
+        description:
+            "For an immediate emergency in India, call 112. JourneyShield provides information and links, not emergency dispatch.",
+
+        related: ["medical"],
+
+        resources: [
+            ["☎️", "Call 112",
+                "India's emergency response number. Use only for an actual emergency.",
+                null, "tel:112"],
+
+            ["🚔", "Police stations",
+                "Find nearby police stations.",
+                "police stations", null],
+
+            ["🚑", "Medical emergencies",
+                "Locate hospital emergency departments.",
+                "hospital emergency departments", null]
+        ]
+    },
+
+    essentials: {
+        name: "Nearby Essentials",
+        icon: "📍",
+        description:
+            "Discover useful facilities while travelling or waiting for your next connection.",
+
+        related: [
+            "medical",
+            "transport",
+            "hotels"
+        ],
+
+        resources: [
+            ["🍽️", "Restaurants",
+                "Explore places to eat.",
+                "restaurants", null],
+
+            ["💊", "Pharmacies",
+                "Find nearby pharmacies.",
+                "pharmacies", null],
+
+            ["🏧", "ATMs",
+                "Locate cash withdrawal facilities.",
+                "ATMs", null],
+
+            ["⛽", "Petrol stations",
+                "Find nearby refuelling locations.",
+                "petrol stations", null],
+
+            ["🚻", "Public restrooms",
+                "Explore available facilities.",
+                "public restrooms", null],
+
+            ["🛒", "Convenience stores",
+                "Find shops selling travel essentials.",
+                "convenience stores", null]
+        ]
+    }
+};
+
+// ========================================
+// PAGE INITIALIZATION
+// ========================================
+
+const params = new URLSearchParams(
+    window.location.search
+);
+
+const requestedService = params.get("service");
+
+const activeService =
+    Object.hasOwn(services, requestedService)
+        ? requestedService
+        : "essentials";
+
+const service = services[activeService];
+
+document.title =
+    service.name + " | JourneyShield";
+
+document.documentElement.dataset.service =
+    activeService;
+
+const preference =
+    localStorage.getItem("journeyshield-theme") || "dark";
+
+document.documentElement.dataset.theme =
+    preference === "light" ||
+    (
+        preference === "auto" &&
+        window.matchMedia(
+            "(prefers-color-scheme: light)"
+        ).matches
+    ) ? "light" : "dark";
+
+document.getElementById("service-title")
+    .textContent = service.name;
+
+document.getElementById("hero-symbol")
+    .textContent = service.icon;
+
+document.getElementById("service-description")
+    .textContent = service.description;
+
+const cityInput =
+    document.getElementById("service-city");
+
+cityInput.value =
+    params.get("city") ||
+    sessionStorage.getItem("journeyshield-city") ||
+    "";
+
+// ========================================
+// CARD GENERATOR
+// ========================================
+
+function createCard(icon, title, description, url, buttonText) {
+    const card = document.createElement("article");
+    card.className = "service-card";
+
+    const symbol = document.createElement("span");
+    symbol.className = "service-icon";
+    symbol.textContent = icon;
+    symbol.setAttribute("aria-hidden", "true");
+
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+
+    const info = document.createElement("p");
+    info.textContent = description;
+
+    const link = document.createElement("a");
+
+    link.className = "primary-button";
+    link.href = url;
+    link.textContent = buttonText;
+
+    if (url.startsWith("https://")) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+    }
+
+    if (url === "tel:112") {
+        link.classList.add("emergency-link");
+    }
+
+    card.append(symbol, heading, info, link);
+
+    return card;
+}
+
+// ========================================
+// RENDER SERVICES
+// ========================================
+
+function renderServices() {
+
+    const city = cityInput.value.trim();
+
+    sessionStorage.setItem(
+        "journeyshield-city", city
+    );
+
+    const status =
+        document.getElementById("service-status");
+
+    status.textContent = city
+        ? "Searching around: " + city
+        : "Maps searches use your map application's location settings.";
+
+    const container =
+        document.getElementById("service-list");
+
+    const related =
+        document.getElementById("related-services");
+
+    container.replaceChildren();
+    related.replaceChildren();
+
+    for (const resource of service.resources) {
+
+        const [
+            icon,
+            name,
+            description,
+            search,
+            externalURL
+        ] = resource;
+
+        let url = externalURL;
+
+        if (search) {
+            const query =
+                search +
+                (city ? " in " + city : " near me");
+
+            url =
+                "https://www.google.com/maps/search/" +
+                "?api=1&query=" +
+                encodeURIComponent(query);
+        }
+
+        let buttonText = search
+            ? "Find Nearby ↗"
+            : "Explore Service →";
+
+        if (url === "tel:112") {
+            buttonText = "Call 112";
+        }
+
+        const card = createCard(
+            icon,
+            name,
+            description,
+            url,
+            buttonText
+        );
+
+        container.appendChild(card);
+    }
+
+    // Render connected service recommendations.
+
+    for (const key of service.related) {
+
+        const next = services[key];
+
+        const url =
+            "assistance.html?service=" +
+            encodeURIComponent(key) +
+            "&city=" + encodeURIComponent(city);
+
+        related.appendChild(
+            createCard(
+                next.icon,
+                next.name,
+                next.description,
+                url,
+                "Explore →"
+            )
+        );
+    }
+}
+
+document.getElementById("location-form")
+    .addEventListener("submit", event => {
+        event.preventDefault();
+        renderServices();
+    });
+
+renderServices();
+
+// ========================================
+// USER-CONTROLLED LOCATION SHARING
+// ========================================
+
+if (activeService === "emergency") {
+
+    document.getElementById("location-sharing")
+        .hidden = false;
+
+    document.getElementById("get-location")
+        .addEventListener("click", () => {
+
+            const message = document.getElementById(
+                "location-message"
+            );
+
+            const output = document.getElementById(
+                "location-link"
+            );
+
+            const copyButton = document.getElementById(
+                "copy-location"
+            );
+
+            output.hidden = true;
+            copyButton.hidden = true;
+
+            if (!navigator.geolocation) {
+                message.textContent =
+                    "Location access is unavailable on this device.";
+                return;
+            }
+
+            message.textContent =
+                "Waiting for location permission...";
+
+            navigator.geolocation.getCurrentPosition(
+
+                position => {
+                    const latitude =
+                        position.coords.latitude;
+
+                    const longitude =
+                        position.coords.longitude;
+
+                    output.value =
+                        "https://www.google.com/maps/search/" +
+                        "?api=1&query=" +
+                        latitude + "," + longitude;
+
+                    output.hidden = false;
+                    copyButton.hidden = false;
+
+                    message.textContent =
+                        "Location link created. Share it only with someone you trust.";
+                },
+
+                () => {
+                    message.textContent =
+                        "Location unavailable or permission denied.";
+                },
+
+                {
+                    enableHighAccuracy: false,
+                    timeout: 15000
+                }
+
+            );
+        });
+
+    document.getElementById("copy-location")
+        .addEventListener("click", async () => {
+
+            const output =
+                document.getElementById("location-link");
+
+            const message =
+                document.getElementById("location-message");
+
+            try {
+                await navigator.clipboard.writeText(
+                    output.value
+                );
+
+                message.textContent =
+                    "Location link copied. You can share it now.";
+
+            } catch {
+                output.select();
+
+                message.textContent =
+                    "Please copy the selected link manually.";
+            }
+        });
+}
+
+</script>
+
+</body>
+</html>

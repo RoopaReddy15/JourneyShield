@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JourneyShield</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <a class="logo" href="#">JourneyShield</a>
+
+        <nav>
+            <a href="#planner">Plan Journey</a>
+            <a href="#climate">Climate</a>
+            <a href="#assistance">Assistance</a>
+        </nav>
+
+        <select id="theme" aria-label="Website theme">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+            <option value="auto">Auto Weather</option>
+        </select>
+    </header>
+
+    <main>
+
+        <section class="hero">
+            <div class="hero-content">
+                <p class="eyebrow">Climate-aware travel intelligence</p>
+
+                <h1>Travel beyond uncertainty.</h1>
+
+                <p>
+                    Plan smarter journeys, understand weather conditions
+                    and adapt when the unexpected happens.
+                </p>
+
+                <a class="primary-button" href="#planner">
+                    Plan Your Journey
+                </a>
+            </div>
+        </section>
+
+        <section id="planner" class="panel">
+            <h2>Plan your journey</h2>
+
+            <form id="journey-form">
+                <div class="form-grid">
+
+                    <label>
+                        Departure city
+                        <input id="origin" type="text"
+                            placeholder="Visakhapatnam" required>
+                    </label>
+
+                    <label>
+                        Destination city
+                        <input id="destination" type="text"
+                            placeholder="Hyderabad" required>
+                    </label>
+
+                    <label>
+                        Maximum budget (₹)
+                        <input id="budget" type="number"
+                            min="0" placeholder="2000" required>
+                    </label>
+
+                    <label>
+                        Travel priority
+                        <select id="priority">
+                            <option value="balanced">Balanced</option>
+                            <option value="fastest">Fastest</option>
+                            <option value="cheapest">Lowest cost</option>
+                            <option value="comfort">Comfort</option>
+                        </select>
+                    </label>
+
+                </div>
+
+                <fieldset>
+                    <legend>Preferred transport</legend>
+
+                    <label><input type="checkbox" name="mode"
+                        value="train" checked> Train</label>
+
+                    <label><input type="checkbox" name="mode"
+                        value="bus" checked> Bus</label>
+
+                    <label><input type="checkbox" name="mode"
+                        value="cab" checked> Cab</label>
+
+                    <label><input type="checkbox" name="mode"
+                        value="flight"> Flight</label>
+
+                    <label><input type="checkbox" name="mode"
+                        value="metro"> Metro</label>
+
+                    <label><input type="checkbox" name="mode"
+                        value="bike"> Bike taxi</label>
+                </fieldset>
+
+                <button type="submit">Find Journey Options</button>
+            </form>
+        </section>
+
+        <section id="climate" class="panel">
+            <h2>Climate intelligence</h2>
+
+            <p id="weather-status" aria-live="polite">
+                Weather data not loaded yet.
+            </p>
+
+            <div class="weather-grid">
+
+                <article class="weather-card">
+                    <span>Temperature</span>
+                    <strong id="temperature">—</strong>
+                </article>
+
+                <article class="weather-card">
+                    <span>Visibility</span>
+                    <strong id="visibility">—</strong>
+                </article>
+
+                <article class="weather-card">
+                    <span>Air Quality</span>
+                    <strong id="aqi">—</strong>
+                </article>
+
+                <article class="weather-card">
+                    <span>Humidity</span>
+                    <strong id="humidity">—</strong>
+                </article>
+
+                <article class="weather-card">
+                    <span>Wind Speed</span>
+                    <strong id="wind">—</strong>
+                </article>
+
+                <article class="weather-card">
+                    <span>Weather Conditions</span>
+                    <strong id="conditions">—</strong>
+                </article>
+
+            </div>
+        </section>
+
+        <section id="results" class="panel" aria-live="polite">
+            <h2>Journey recommendations</h2>
+            <p>Enter your journey details to explore alternatives.</p>
+        </section>
+
+
+<section id="assistance" class="panel">
+    <h2>Traveller assistance</h2>
+    <p>Explore services and support throughout your journey.</p>
+
+    <div class="assistance-grid">
+
+        <a class="assistance-card"
+           href="assistance.html?service=hotels">
+            <span class="assistance-icon">🏨</span>
+            <h3>Find a stay</h3>
+            <p>Hotels and overnight alternatives.</p>
+            <span>Explore →</span>
+        </a>
+
+        <a class="assistance-card"
+           href="assistance.html?service=medical">
+            <span class="assistance-icon">🏥</span>
+            <h3>Medical assistance</h3>
+            <p>Find healthcare facilities nearby.</p>
+            <span>Explore →</span>
+        </a>
+
+        <a class="assistance-card"
+           href="assistance.html?service=precautions">
+            <span class="assistance-icon">🛡️</span>
+            <h3>Travel precautions</h3>
+            <p>Weather and environmental advisories.</p>
+            <span>Explore →</span>
+        </a>
+
+        <a class="assistance-card"
+           href="assistance.html?service=emergency">
+            <span class="assistance-icon">🚨</span>
+            <h3>Emergency assistance</h3>
+            <p>Emergency contacts and support.</p>
+            <span>Explore →</span>
+        </a>
+
+        <a class="assistance-card"
+           href="assistance.html?service=transport">
+            <span class="assistance-icon">🚆</span>
+            <h3>Transport services</h3>
+            <p>Explore transportation providers.</p>
+            <span>Explore →</span>
+        </a>
+
+        <a class="assistance-card"
+           href="assistance.html?service=essentials">
+            <span class="assistance-icon">📍</span>
+            <h3>Nearby essentials</h3>
+            <p>Pharmacies, restaurants and facilities.</p>
+            <span>Explore →</span>
+        </a>
+
+    </div>
+</section>
+
+
+    </main>
+
+    <footer>
+        JourneyShield · Winter Hacks 2026 · Frost Byte
+    </footer>
+     <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+
+{
+  "source": "Synthetic hackathon demonstration data",
+  "routes": [
+    {
+      "id": "T01",
+      "from": "Kadapa",
+      "to": "Kurnool",
+      "mode": "train",
+      "departure": "08:00",
+      "duration_min": 150,
+      "cost": 180,
+      "comfort": 3
+    },
+    {
+      "id": "T02",
+      "from": "Kurnool",
+      "to": "Hyderabad",
+      "mode": "train",
+      "departure": "11:00",
+      "duration_min": 210,
+      "cost": 290,
+      "comfort": 3
+    },
+    {
+      "id": "B01",
+      "from": "Kurnool",
+      "to": "Hyderabad",
+      "mode": "bus",
+      "departure": "12:45",
+      "duration_min": 240,
+      "cost": 450,
+      "comfort": 3
+    },
+    {
+      "id": "C01",
+      "from": "Kurnool",
+      "to": "Hyderabad",
+      "mode": "cab",
+      "departure": "12:30",
+      "duration_min": 180,
+      "cost": 1470,
+      "comfort": 4
+    },
+    {
+      "id": "B02",
+      "from": "Kadapa",
+      "to": "Hyderabad",
+      "mode": "bus",
+      "departure": "08:30",
+      "duration_min": 450,
+      "cost": 750,
+      "comfort": 3
+    },
+    {
+      "id": "T03",
+      "from": "Kadapa",
+      "to": "Hyderabad",
+      "mode": "train",
+      "departure": "09:30",
+      "duration_min": 450,
+      "cost": 550,
+      "comfort": 4
+    },
+    {
+      "id": "B03",
+      "from": "Kadapa",
+      "to": "Tirupati",
+      "mode": "bus",
+      "departure": "08:15",
+      "duration_min": 180,
+      "cost": 280,
+      "comfort": 3
+    },
+    {
+      "id": "T04",
+      "from": "Tirupati",
+      "to": "Chennai",
+      "mode": "train",
+      "departure": "12:00",
+      "duration_min": 180,
+      "cost": 220,
+      "comfort": 3
+    },
+    {
+      "id": "T05",
+      "from": "Visakhapatnam",
+      "to": "Vijayawada",
+      "mode": "train",
+      "departure": "08:00",
+      "duration_min": 300,
+      "cost": 350,
+      "comfort": 4
+    },
+    {
+      "id": "B04",
+      "from": "Vijayawada",
+      "to": "Hyderabad",
+      "mode": "bus",
+      "departure": "14:00",
+      "duration_min": 300,
+      "cost": 650,
+      "comfort": 3
+    },
+    {
+      "id": "T06",
+      "from": "Vijayawada",
+      "to": "Hyderabad",
+      "mode": "train",
+      "departure": "14:30",
+      "duration_min": 300,
+      "cost": 400,
+      "comfort": 4
+    },
+    {
+      "id": "F01",
+      "from": "Visakhapatnam",
+      "to": "Hyderabad Airport",
+      "mode": "flight",
+      "departure": "10:00",
+      "duration_min": 90,
+      "cost": 4200,
+      "comfort": 4
+    },
+    {
+      "id": "B05",
+      "from": "Hyderabad Airport",
+      "to": "Hyderabad",
+      "mode": "bus",
+      "departure": "12:30",
+      "duration_min": 60,
+      "cost": 300,
+      "comfort": 3
+    }
+  ]
+}
