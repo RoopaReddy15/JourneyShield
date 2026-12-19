@@ -10,13 +10,36 @@ const citySeeds=[
  ["Chennai","Tamil Nadu",13.0827,80.2707,["madras"]],
  ["Bengaluru","Karnataka",12.9716,77.5946,["bangalore","blr"]],
  ["Secunderabad","Telangana",17.4399,78.4983,["sec","secunderbad"]],
- ["Delhi","Delhi",28.6139,77.209,["new delhi","dilli"]],
- ["Mumbai","Maharashtra",19.076,72.8777,["bombay"]],
- ["Kolkata","West Bengal",22.5726,88.3639,["calcutta"]],
- ["Pune","Maharashtra",18.5204,73.8567,["poona"]],
+ ["Delhi","Delhi",28.6139,77.209,["new delhi","dilli","del"]],
+ ["Mumbai","Maharashtra",19.076,72.8777,["bombay","bom","mumbay"]],
+ ["Kolkata","West Bengal",22.5726,88.3639,["calcutta","ccu"]],
+ ["Pune","Maharashtra",18.5204,73.8567,["poona","pnq"]],
  ["Shimla","Himachal Pradesh",31.1048,77.1734,["simla"]],
  ["Manali","Himachal Pradesh",32.2396,77.1887,[]],
- ["Srinagar","Jammu and Kashmir",34.0837,74.7973,[]]
+ ["Srinagar","Jammu and Kashmir",34.0837,74.7973,[]],
+ ["Nashik","Maharashtra",19.9975,73.7898,["nasik"]],
+ ["Surat","Gujarat",21.1702,72.8311,[]],
+ ["Vadodara","Gujarat",22.3072,73.1812,["baroda"]],
+ ["Ahmedabad","Gujarat",23.0225,72.5714,["amd","ahmadabad"]],
+ ["Jaipur","Rajasthan",26.9124,75.7873,["jai"]],
+ ["Chandigarh","Chandigarh",30.7333,76.7794,["ixc"]],
+ ["Amritsar","Punjab",31.634,74.8723,[]],
+ ["Agra","Uttar Pradesh",27.1767,78.0081,[]],
+ ["Lucknow","Uttar Pradesh",26.8467,80.9462,["lko"]],
+ ["Kanpur","Uttar Pradesh",26.4499,80.3319,[]],
+ ["Patna","Bihar",25.5941,85.1376,[]],
+ ["Bhubaneswar","Odisha",20.2961,85.8245,["bhubaneshwar","bbsr"]],
+ ["Nagpur","Maharashtra",21.1458,79.0882,[]],
+ ["Bhopal","Madhya Pradesh",23.2599,77.4126,[]],
+ ["Indore","Madhya Pradesh",22.7196,75.8577,[]],
+ ["Goa","Goa",15.4909,73.8278,["panaji","panjim"]],
+ ["Mysuru","Karnataka",12.2958,76.6394,["mysore"]],
+ ["Coimbatore","Tamil Nadu",11.0168,76.9558,["kovai"]],
+ ["Kochi","Kerala",9.9312,76.2673,["cochin","ernakulam"]],
+ ["Guwahati","Assam",26.1445,91.7362,["gauhati"]],
+ ["Delhi Airport","Delhi",28.5562,77.1,["igi airport","del airport"]],
+ ["Mumbai Airport","Maharashtra",19.0896,72.8656,["bom airport"]],
+ ["Pune Junction","Maharashtra",18.5289,73.8748,["pune station"]]
 ].map(([name,admin1,latitude,longitude,aliases])=>({name,admin1,latitude,longitude,aliases}));
 const norm=s=>s.trim().toLowerCase().replace(/\s+/g," ");
 const cityCache=new Map();
@@ -56,6 +79,7 @@ async function climateAt(c){
 }
 function showClimate(c,result){
  const w=result.weather||{},a=result.air||{};
+ $("climate-badge").textContent="Model conditions";
  $("temperature").textContent=format(w.temperature_2m,"°C");$("visibility").textContent=format(w.visibility,"m");$("humidity").textContent=format(w.relative_humidity_2m,"%");$("wind").textContent=format(w.wind_speed_10m,"km/h");
  $("conditions").textContent=finite(w.weather_code)?labelWeather(w.weather_code):"Unavailable";$("aqi").textContent=format(a.us_aqi,"US AQI");
  $("weather-status").textContent=c.name+", "+(c.admin1||"India")+" · Weather: "+(result.weather?"Open-Meteo "+w.time?.replace("T"," ")+" "+result.timezone:"unavailable")+" · Air: "+(result.air?"CAMS / Open-Meteo "+a.time?.replace("T"," ")+" "+result.airTimezone+" · PM2.5 "+format(a.pm2_5,"µg/m³")+" · PM10 "+format(a.pm10,"µg/m³"):"unavailable");
@@ -100,15 +124,20 @@ async function planJourney(fogDemo=false){
   const [origin,destination]=await Promise.all([resolveCity($("origin").value),resolveCity($("destination").value)]);
   if(origin.name===destination.name)throw Error("Choose different departure and destination cities.");
   activeCity=origin.name;renderServices(activeCity);$("weather-status").textContent="Loading endpoint model estimates…";
-  const [o,d]=await Promise.all([climateAt(origin),climateAt(destination)]);showClimate(origin,o);showDestination(destination,d);
-  if(fogDemo){currentClimate={temperature:8,visibility:150,code:45,aqi:165};showClimate(origin,{weather:{temperature_2m:8,visibility:150,weather_code:45,relative_humidity_2m:95,wind_speed_10m:8,is_day:1,time:"Simulated"},air:{us_aqi:165,pm2_5:null,pm10:null,time:"Simulated"},timezone:"",airTimezone:""});$("weather-status").textContent="WINTER DEMO · Simulated fog and AQI at "+origin.name+" (not actual observations). Destination data, if available, is modeled current weather.";}
+  if(!fogDemo){
+   const [o,d]=await Promise.all([climateAt(origin),climateAt(destination)]);showClimate(origin,o);showDestination(destination,d);
+  }else{
+   $("destination-weather").textContent=destination.name+" · Not simulated. Find journey options to request model weather.";
+  }
+  if(fogDemo){currentClimate={temperature:8,visibility:150,code:45,aqi:165};showClimate(origin,{weather:{temperature_2m:8,visibility:150,weather_code:45,relative_humidity_2m:95,wind_speed_10m:8,is_day:1,time:"Simulated"},air:{us_aqi:165,pm2_5:null,pm10:null,time:"Simulated"},timezone:"",airTimezone:""});$("weather-status").textContent="WINTER DEMO · Simulated fog and AQI at "+origin.name+" (not actual observations). Destination weather is not simulated.";$("climate-badge").textContent="Simulated scenario";}
   planPayload={origin:origin.name,destination:destination.name,budget:Number($("budget").value),priority:$("priority").value,departure:$("departure").value,deadline:$("deadline").value,modes,climate:currentClimate};
   const result=await requestPlan(planPayload);displayPlan(result);$("results").scrollIntoView({behavior:"smooth"});
  }catch(e){$("route-status").textContent=e.message||"Unable to plan journey.";planPayload=null;}finally{planning=false;$("submit").disabled=false;$("demo").disabled=false;}
 }
 setupAutocomplete("origin");setupAutocomplete("destination");renderServices(activeCity);
+(async()=>{try{const network=await fetchJSON(api+"/api/network");$("network-coverage").textContent=network.cities.length+" network locations · "+network.service_count+" synthetic services · "+network.modes.length+" transport modes";$("network-locations").textContent=network.cities.join(" · ");}catch{$("network-coverage").textContent="Demo network coverage unavailable.";$("network-locations").textContent="Unavailable."}})();
 $("journey-form").addEventListener("submit",e=>{e.preventDefault();planJourney();});
-$("demo").addEventListener("click",()=>{if(planning)return;$("origin").value="Kadapa";$("destination").value="Hyderabad";$("budget").value="2000";$("priority").value="fastest";$("departure").value="08:00";$("deadline").value="";document.querySelectorAll('input[name="mode"]').forEach(x=>x.checked=["train","bus","cab"].includes(x.value));planJourney(true);});
+$("demo").addEventListener("click",()=>{if(planning)return;planJourney(true);});
 $("simulate").addEventListener("click",async()=>{if(!planPayload||planning)return;planning=true;$("simulate").disabled=true;try{const delay=Number($("delay").value);if(!Number.isFinite(delay)||delay<0||delay>720)throw Error("Choose a delay from 0 to 720 minutes.");const result=await requestPlan({...planPayload,disruption:{id:$("affected").value,type:$("event-type").value,minutes:delay}});displayPlan(result,true);}catch(e){$("route-status").textContent=e.message;}finally{planning=false;$("simulate").disabled=false;}});
 $("reset-simulation").addEventListener("click",async()=>{if(!planPayload||planning)return;planning=true;try{displayPlan(await requestPlan(planPayload));}catch(e){$("route-status").textContent=e.message;}finally{planning=false;}});
 (async()=>{try{const loc=cityCache.get("kadapa"),result=await climateAt(loc);if(!planning&&!planPayload)showClimate(loc,result);}catch{$("weather-status").textContent="Weather service unavailable. Try planning a journey.";}})();

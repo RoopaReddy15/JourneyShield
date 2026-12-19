@@ -11,7 +11,11 @@ CITIES = sorted({city for route in ROUTES for city in route[1:3]})
 MODES = {"train", "bus", "cab", "flight", "metro", "bike taxi"}
 ALIASES = {"vizag":"Visakhapatnam","visakhapatnam":"Visakhapatnam","vishakhapatnam":"Visakhapatnam",
            "bangalore":"Bengaluru","cuddapah":"Kadapa","hyd":"Hyderabad","vijaywada":"Vijayawada",
-           "secunderabad":"Secunderabad","tirupathi":"Tirupati","madras":"Chennai"}
+           "secunderabad":"Secunderabad","tirupathi":"Tirupati","madras":"Chennai",
+           "bombay":"Mumbai","bom":"Mumbai","mumbay":"Mumbai","new delhi":"Delhi","dilli":"Delhi","del":"Delhi",
+           "calcutta":"Kolkata","ccu":"Kolkata","poona":"Pune","pnq":"Pune","baroda":"Vadodara","cochin":"Kochi",
+           "ernakulam":"Kochi","mysore":"Mysuru","nasik":"Nashik","panaji":"Goa","panjim":"Goa","simla":"Shimla",
+           "gauhati":"Guwahati","bhubaneshwar":"Bhubaneswar","ahmadabad":"Ahmedabad","amd":"Ahmedabad","kovai":"Coimbatore"}
 def city_name(value):
     if not isinstance(value, str):
         raise ValueError("Enter a city name.")

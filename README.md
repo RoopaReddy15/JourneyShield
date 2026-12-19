@@ -16,7 +16,7 @@
 
 ### The problem
 
-A journey is rarely a single ticket. Imagine booking a train from Kadapa to Kurnool and then another train to Hyderabad. Fog delays the first train, so the second connection is missed. The traveller must now work out what to do next: wait for another train, take a bus, hire a cab, find a place to stay, or seek assistance.
+A journey is rarely a single ticket. Imagine booking a train from Mumbai to Pune and then a connecting train to Hyderabad. A simulated fog-related delay on the first train means the second connection is missed. The traveller must now work out what to do next: wait for another train, take a bus, hire a cab, find a place to stay, or seek assistance.
 
 Weather, air quality, travel schedules, personal preferences and contingency plans often live in separate tools. JourneyShield explores how these can work together.
 
@@ -35,15 +35,21 @@ The central idea is not simply to find transport. It is to **help a traveller de
 | 🌦️ Climate intelligence | Displays modeled temperature, visibility, humidity, wind, weather conditions, US AQI, and particulate-matter values when available. Compares departure and destination conditions. |
 | 🎨 Weather-responsive interface | Changes the atmosphere and theme for fog, rain, sunshine, snow, storm, clouds and clear-night conditions. Manual appearance choices are also available. |
 | 📍 Smart location search | Suggests locations while typing, using curated aliases and approximate matching alongside Open-Meteo geocoding. |
-| 🚆 Multimodal planning | Searches connected train, bus, cab, flight, metro and bike-taxi services within a limited synthetic network. |
+| 🚆 Multimodal planning | Searches connected train, bus, cab, flight, metro and bike-taxi services within an expanded network of 40 locations and 166 synthetic service records. |
 | 🎯 Personalised recommendations | Considers budget, departure time, optional arrival deadline, allowed modes and priorities such as fastest, cheapest, higher demo comfort and balanced. |
 | 🛡️ Cedar policy checks | Uses the AWS-developed Cedar policy engine to evaluate candidate journey costs and permitted modes during search. |
 | 🔄 Disruption recovery | Simulates delays or cancellations, recomputes feasible routes, and recommends onward travel from the affected location. |
 | 🏨 Travel assistance | Provides location-specific searches for transport, accommodation, healthcare, police and everyday essentials. |
 
+### Expanded transport network
+
+The bundled network now represents 40 locations and 166 fictional, daily-repeating transport services, including Mumbai, Delhi, Kolkata, Pune, Ahmedabad, Jaipur, Bengaluru, Hyderabad and regional or airport connections. The planner displays the actual network size and an expandable list of supported locations; location lookup is not the same as transport coverage. Not every city pair, time window or mode combination has a matching itinerary.
+
+![Expanded network coverage](docs/screenshots/network.jpg)
+
 ### Climate comes first
 
-The weather dashboard is positioned before the journey planner because environmental context is a core part of the decision engine, not just decoration. Low-visibility or fog conditions increase the modeled transfer buffer from 20 to 45 minutes; certain road or exposed transport modes receive heuristic ranking penalties under specified conditions. These are demonstration rules, not verified safety or delay predictions.
+The weather dashboard is positioned before the journey planner because environmental context is a core part of the decision engine, not just decoration. Low-visibility or fog conditions increase the modeled transfer buffer from 20 to 45 minutes; certain road or exposed transport modes receive heuristic ranking penalties under specified conditions. These are demonstration rules, not verified safety or delay predictions. The **Simulate winter fog** button preserves the selected route, budget, time and modes and applies a clearly labeled synthetic departure-weather scenario without requiring external weather access. For model endpoint weather, use Find journey options.
 
 | Winter scenario — simulated fog | Manual rain-theme preview |
 | --- | --- |
@@ -59,7 +65,7 @@ JourneyShield shows possible routes first, including their individual legs, cost
 
 ### Recovery and assistance
 
-![Onward route options from Kurnool after a simulated delay](docs/screenshots/disruption-recovery.jpg)
+![Onward route options from Pune after a simulated delay](docs/screenshots/disruption-recovery.jpg)
 
 Recovery accounts for the affected location, modeled time of the event, money already spent and remaining budget.
 
@@ -136,7 +142,7 @@ No AWS cloud credentials are needed to run or demonstrate the current local prot
 | Route intelligence | Directed multigraph, time-dependent search, heuristic ranking |
 | Policy enforcement | Cedar via `cedarpy==4.12.2` |
 | Environment data | Open-Meteo weather and geocoding, CAMS air-quality model |
-| Transport data | Local JSON dataset (27 synthetic service records across 10 network locations) |
+| Transport data | Local JSON dataset (166 synthetic service records across 40 network locations) |
 | Cloud readiness | AWS Lambda, API Gateway and AWS SAM template |
 | Testing | Python `unittest` |
 | Version control | Git and GitHub |
@@ -205,59 +211,62 @@ Open **http://127.0.0.1:8000/** in a browser. Keep the terminal running; use Ctr
 
 ## Demonstration
 
-### Scenario: connecting journey disrupted by fog
+### Scenario: Mumbai to Hyderabad — disrupted connection
 
-Set the following inputs:
+Set these inputs:
 
 | Preference | Value |
 | --- | --- |
-| Departure | Kadapa |
+| Departure | Mumbai |
 | Destination | Hyderabad |
-| Budget | ₹2,000 |
+| Budget | ₹3,500 |
 | Departure time | 08:00 |
 | Priority | Urgent arrival / fastest |
-| Modes | Train, bus, cab |
-| Climate scenario | Winter demo: fog, visibility 150 m, US AQI 165 |
+| Modes | Train, bus, cab, flight, metro |
+| Climate scenario | Simulate winter fog: visibility 150 m, US AQI 165 |
 
-1. Use the **Winter demo** button to apply simulated conditions, then find journey options with the above preferences.
-2. Inspect the available connected routes and their individual legs.
-3. In **Test a disruption**, select service T01 and simulate a 90-minute delay.
-4. Select **Replan journey** and compare the refreshed recommendations.
-5. Check the onward recovery section and explore location-specific assistance in Kurnool.
+1. Type **Bombay** in the departure field and choose Mumbai from the location suggestions. Choose Hyderabad for the destination.
+2. Set the preferences above, then click **Simulate winter fog**. The application applies a 45-minute connection buffer without replacing the user's inputs.
+3. Compare the ranked connected itineraries. Temporarily increase the budget to ₹6,000 and repeat the simulation to discover the flight + bus option.
+4. Restore the budget to ₹3,500, simulate winter fog again, and select service X001 in **Test a disruption**. Simulate a 90-minute delay.
+5. Select **Replan journey**. Compare the before-departure alternatives with the separate recovery options from Pune.
+6. Open Stay Finder from the recovery section to explore accommodation searches in Pune.
 
-| Output from the actual demo engine | Result |
+| Actual output from the demo engine | Result |
 | --- | --- |
-| Top-ranked route before delay, in simulated fog | Train → Cab via Kurnool, ₹1,650, arrival 15:30 |
-| Top-ranked pre-departure alternative after delay | Direct bus, ₹750, arrival 16:00 |
-| Affected location in the in-journey scenario | Kurnool, ready at 12:00 |
-| Remaining budget | ₹1,820 |
-| Top-ranked onward alternative | Bus, ₹450, departure 12:45, arrival 16:45 |
+| Top-ranked route before delay (₹3,500 budget) | Train → Train via Pune, ₹1,200, arrival 20:15 |
+| Top-ranked route at ₹6,000 budget | Flight → Bus via Hyderabad Airport, ₹5,500, arrival 14:30 |
+| Top-ranked pre-departure alternative after delay | Direct bus, ₹1,600, arrival 21:10 |
+| Affected location during travel | Pune, ready at 12:45 |
+| Remaining budget | ₹3,050 |
+| Top-ranked onward alternative | Bus, ₹950, departure 14:00, arrival 22:00 |
 
-These values were verified by executing the project. They are illustrative synthetic schedule outputs, not actual transport availability. The ranking includes a climate heuristic, so the label “fastest” corresponds to the priority-adjusted score rather than a guarantee of earliest real arrival.
+![Higher-budget alternative](docs/screenshots/flight-option.jpg)
 
+These outputs were verified by executing the expanded project. They are fictional schedules and fares, not actual transport availability. The “fastest” priority uses the climate-adjusted ranking score, not a guarantee of earliest real arrival. The original Kadapa–Hyderabad demonstration remains supported.
 
-<!-- After uploading the video to YouTube, optionally add its public or unlisted URL here. -->
+<!-- After uploading the updated video to YouTube, optionally add its public or unlisted URL here. -->
 
 ## API reference
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `/health` | Service health status |
-| GET | `/api/network` | Supported network locations and modes |
+| GET | `/api/network` | Supported locations, modes, service count and data-source label |
 | POST | `/api/journeys` | Plan journeys with optional climate and disruption context |
 
 Example request body for `POST /api/journeys`:
 
 ```json
 {
-  "origin": "Kadapa",
+  "origin": "Mumbai",
   "destination": "Hyderabad",
-  "budget": 2000,
+  "budget": 3500,
   "departure": "08:00",
   "priority": "fastest",
-  "modes": ["train", "bus", "cab"],
+  "modes": ["train", "bus", "cab", "flight", "metro"],
   "climate": {"visibility": 150, "code": 45, "aqi": 165},
-  "disruption": {"id": "T01", "type": "delay", "minutes": 90}
+  "disruption": {"id": "X001", "type": "delay", "minutes": 90}
 }
 ```
 
@@ -273,7 +282,7 @@ py -m unittest discover -s tests -v
 
 On macOS/Linux, replace `py` with `python3`.
 
-**Verification: all 11 backend tests passed** on the submitted source. Tests cover connected journeys and prices, delay recovery, cancellation, budget/mode constraints, fog-aware transfer buffers, aliases, unsupported locations, invalid inputs, arrival deadlines, and local Lambda handler behavior.
+**Verification: all 16 backend tests passed** on the expanded local build. Tests cover connected journeys and prices, delay recovery, cancellation, budget/mode constraints, fog-aware transfer buffers, aliases, unsupported locations, invalid inputs, arrival deadlines, network integrity and service counts, Mumbai and Delhi coverage, changing budgets, and local Lambda handler behavior.
 
 ## Optional AWS deployment
 
@@ -296,7 +305,7 @@ For a future cloud deployment, review [AWS SAM documentation](https://docs.aws.a
 **Current limitations**
 
 - Routes, schedules, fares, comfort scores and disruptions are synthetic.
-- Network coverage is limited; arbitrary city pairs may have no demo routes.
+- The expanded network represents 40 locations and 166 synthetic services, not all of India. Arbitrary city pairs or user constraints may have no demo route.
 - Weather and air-quality information is modeled current endpoint data, not a route-wide future forecast or official warning.
 - US AQI is not India's CPCB AQI scale. External services may be unavailable.
 - Climate penalties are heuristics, not calibrated risk estimates.
