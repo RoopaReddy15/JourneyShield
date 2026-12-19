@@ -1,7 +1,10 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 .env
 .env.*
-.aws/
 .aws-sam/
+samconfig.toml
+.aws/
+.vscode/
+.DS_Store

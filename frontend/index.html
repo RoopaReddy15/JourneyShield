@@ -1,223 +1,25 @@
-
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JourneyShield</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JourneyShield · Climate-aware travel</title>
+<meta name="description" content="Climate-aware multimodal travel planning and disruption recovery.">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+<script defer src="config.js"></script><script defer src="shared.js"></script><script defer src="app.js"></script>
 </head>
-
 <body>
-
-    <header class="navbar">
-        <a class="logo" href="#">JourneyShield</a>
-
-        <nav>
-            <a href="#planner">Plan Journey</a>
-            <a href="#climate">Climate</a>
-            <a href="#assistance">Assistance</a>
-        </nav>
-
-        <select id="theme" aria-label="Website theme">
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="auto">Auto Weather</option>
-        </select>
-    </header>
-
-    <main>
-
-        <section class="hero">
-            <div class="hero-content">
-                <p class="eyebrow">Climate-aware travel intelligence</p>
-
-                <h1>Travel beyond uncertainty.</h1>
-
-                <p>
-                    Plan smarter journeys, understand weather conditions
-                    and adapt when the unexpected happens.
-                </p>
-
-                <a class="primary-button" href="#planner">
-                    Plan Your Journey
-                </a>
-            </div>
-        </section>
-
-        <section id="planner" class="panel">
-            <h2>Plan your journey</h2>
-
-            <form id="journey-form">
-                <div class="form-grid">
-
-                    <label>
-                        Departure city
-                        <input id="origin" type="text"
-                            placeholder="Visakhapatnam" required>
-                    </label>
-
-                    <label>
-                        Destination city
-                        <input id="destination" type="text"
-                            placeholder="Hyderabad" required>
-                    </label>
-
-                    <label>
-                        Maximum budget (₹)
-                        <input id="budget" type="number"
-                            min="0" placeholder="2000" required>
-                    </label>
-
-                    <label>
-                        Travel priority
-                        <select id="priority">
-                            <option value="balanced">Balanced</option>
-                            <option value="fastest">Fastest</option>
-                            <option value="cheapest">Lowest cost</option>
-                            <option value="comfort">Comfort</option>
-                        </select>
-                    </label>
-
-                </div>
-
-                <fieldset>
-                    <legend>Preferred transport</legend>
-
-                    <label><input type="checkbox" name="mode"
-                        value="train" checked> Train</label>
-
-                    <label><input type="checkbox" name="mode"
-                        value="bus" checked> Bus</label>
-
-                    <label><input type="checkbox" name="mode"
-                        value="cab" checked> Cab</label>
-
-                    <label><input type="checkbox" name="mode"
-                        value="flight"> Flight</label>
-
-                    <label><input type="checkbox" name="mode"
-                        value="metro"> Metro</label>
-
-                    <label><input type="checkbox" name="mode"
-                        value="bike"> Bike taxi</label>
-                </fieldset>
-
-                <button type="submit">Find Journey Options</button>
-            </form>
-        </section>
-
-        <section id="climate" class="panel">
-            <h2>Climate intelligence</h2>
-
-            <p id="weather-status" aria-live="polite">
-                Weather data not loaded yet.
-            </p>
-
-            <div class="weather-grid">
-
-                <article class="weather-card">
-                    <span>Temperature</span>
-                    <strong id="temperature">—</strong>
-                </article>
-
-                <article class="weather-card">
-                    <span>Visibility</span>
-                    <strong id="visibility">—</strong>
-                </article>
-
-                <article class="weather-card">
-                    <span>Air Quality</span>
-                    <strong id="aqi">—</strong>
-                </article>
-
-                <article class="weather-card">
-                    <span>Humidity</span>
-                    <strong id="humidity">—</strong>
-                </article>
-
-                <article class="weather-card">
-                    <span>Wind Speed</span>
-                    <strong id="wind">—</strong>
-                </article>
-
-                <article class="weather-card">
-                    <span>Weather Conditions</span>
-                    <strong id="conditions">—</strong>
-                </article>
-
-            </div>
-        </section>
-
-        <section id="results" class="panel" aria-live="polite">
-            <h2>Journey recommendations</h2>
-            <p>Enter your journey details to explore alternatives.</p>
-        </section>
-
-
-<section id="assistance" class="panel">
-    <h2>Traveller assistance</h2>
-    <p>Explore services and support throughout your journey.</p>
-
-    <div class="assistance-grid">
-
-        <a class="assistance-card"
-           href="assistance.html?service=hotels">
-            <span class="assistance-icon">🏨</span>
-            <h3>Find a stay</h3>
-            <p>Hotels and overnight alternatives.</p>
-            <span>Explore →</span>
-        </a>
-
-        <a class="assistance-card"
-           href="assistance.html?service=medical">
-            <span class="assistance-icon">🏥</span>
-            <h3>Medical assistance</h3>
-            <p>Find healthcare facilities nearby.</p>
-            <span>Explore →</span>
-        </a>
-
-        <a class="assistance-card"
-           href="assistance.html?service=precautions">
-            <span class="assistance-icon">🛡️</span>
-            <h3>Travel precautions</h3>
-            <p>Weather and environmental advisories.</p>
-            <span>Explore →</span>
-        </a>
-
-        <a class="assistance-card"
-           href="assistance.html?service=emergency">
-            <span class="assistance-icon">🚨</span>
-            <h3>Emergency assistance</h3>
-            <p>Emergency contacts and support.</p>
-            <span>Explore →</span>
-        </a>
-
-        <a class="assistance-card"
-           href="assistance.html?service=transport">
-            <span class="assistance-icon">🚆</span>
-            <h3>Transport services</h3>
-            <p>Explore transportation providers.</p>
-            <span>Explore →</span>
-        </a>
-
-        <a class="assistance-card"
-           href="assistance.html?service=essentials">
-            <span class="assistance-icon">📍</span>
-            <h3>Nearby essentials</h3>
-            <p>Pharmacies, restaurants and facilities.</p>
-            <span>Explore →</span>
-        </a>
-
-    </div>
-</section>
-
-
-    </main>
-
-    <footer>
-        JourneyShield · Winter Hacks 2026 · Frost Byte
-    </footer>
-     <script src="app.js"></script>
-</body>
-</html>
+<div class="atmosphere" aria-hidden="true"><div class="orb"></div><div class="clouds"></div><div class="particles"></div></div>
+<header class="navbar"><a class="brand" href="index.html"><span class="brand-mark">◈</span> JourneyShield</a><nav><a href="#climate">Climate</a><a href="#planner">Plan</a><a href="#results">Routes</a><a href="#assistance">Assistance</a></nav><label class="theme-label"><span class="sr-only">Appearance</span><select id="theme"><option value="auto">Auto weather</option><option value="dark">Dark</option><option value="light">Light</option><option value="fog">Fog</option><option value="sunny">Sunny</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="storm">Storm</option><option value="cloudy">Cloudy</option></select></label></header>
+<main class="shell">
+<section class="hero"><div class="hero-copy"><span class="eyebrow">PLAN · ADAPT · REACH</span><h1>Travel beyond<br>uncertainty<span>.</span></h1><p>Understand the conditions around your journey. Discover routes that fit your priorities, then adapt when plans change.</p><div class="hero-actions"><a class="button" href="#planner">Plan your journey <span>↗</span></a><a class="text-link" href="#climate">Explore climate ↓</a></div></div><div class="hero-visual"><div class="weather-orbit"><span id="hero-icon">☁</span></div><div><span class="eyebrow">DEPARTURE CONDITIONS</span><h2 id="hero-temperature">—</h2><p id="hero-weather">Choose a city to begin</p></div></div></section>
+<section id="climate" class="panel climate-panel"><div class="section-heading"><div><span class="eyebrow">ENVIRONMENT &amp; WEATHER</span><h2>Climate intelligence</h2></div><span id="climate-badge" class="pill">Model forecasts</span></div><p id="weather-status" role="status">Fetching sample departure conditions…</p><div class="climate-grid">
+<div class="metric"><span>🌡 Temperature</span><strong id="temperature">—</strong></div><div class="metric"><span>◉ Visibility</span><strong id="visibility">—</strong></div><div class="metric"><span>🍃 Air quality</span><strong id="aqi">—</strong></div><div class="metric"><span>💧 Humidity</span><strong id="humidity">—</strong></div><div class="metric"><span>≋ Wind</span><strong id="wind">—</strong></div><div class="metric"><span>☁ Conditions</span><strong id="conditions">—</strong></div></div>
+<div class="climate-details"><div><h3>Departure awareness</h3><ul id="climate-advice"><li>Weather and air-quality information will appear here.</li></ul></div><div><h3>Destination conditions</h3><p id="destination-weather">Plan a journey to compare endpoints.</p><a class="text-link" href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">Official IMD weather advisories ↗</a></div></div></section>
+<section id="planner" class="panel"><div class="section-heading"><div><span class="eyebrow">YOUR JOURNEY</span><h2>Build a plan around you</h2></div><button type="button" class="secondary" id="demo">Winter demo</button></div>
+<form id="journey-form"><div class="form-grid"><label>Departure city<div class="autocomplete"><input id="origin" value="Kadapa" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-list"><div class="suggestions" id="origin-list" role="listbox" hidden></div></div></label><label>Destination city<div class="autocomplete"><input id="destination" value="Hyderabad" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-list"><div class="suggestions" id="destination-list" role="listbox" hidden></div></div></label><label>Budget (₹)<input id="budget" type="number" min="0" max="100000" value="2000" required></label><label>Travel priority<select id="priority"><option value="balanced">Balanced</option><option value="fastest">Urgent arrival / fastest</option><option value="cheapest">Lowest cost</option><option value="comfort">Higher demo comfort</option></select></label><label>Departure time (demo day)<input id="departure" type="time" value="08:00" required></label><label>Arrive by (optional)<input id="deadline" type="time"></label></div>
+<fieldset><legend>Preferred transport</legend><div class="mode-grid"><label><input type="checkbox" name="mode" value="train" checked>🚆 Train</label><label><input type="checkbox" name="mode" value="bus" checked>🚌 Bus</label><label><input type="checkbox" name="mode" value="cab" checked>🚕 Cab</label><label><input type="checkbox" name="mode" value="flight">✈ Flight</label><label><input type="checkbox" name="mode" value="metro">🚇 Metro</label><label><input type="checkbox" name="mode" value="bike taxi">🏍 Bike taxi</label></div></fieldset>
+<button type="submit" class="button" id="submit">Find journey options ↗</button><p class="fineprint">Transport network is simulated for the hackathon. Weather is modeled current conditions, not a route-wide or future travel forecast.</p></form></section>
+<section id="results" class="panel"><div class="section-heading"><div><span class="eyebrow">DECISION ENGINE</span><h2>Journey recommendations</h2></div><span class="pill">Graph-based intelligence</span></div><p id="route-status" role="status">Enter your trip to compare options. Demo schedules are not live bookings.</p><div id="route-results" class="route-grid"></div><div id="simulation" class="sim-panel" hidden><h3>Test a disruption</h3><p>Simulate a delay or cancellation to see how the engine adapts. It does not predict a real cancellation.</p><div class="form-grid"><label>Service from suggested journeys<select id="affected"></select></label><label>Scenario<select id="event-type"><option value="delay">Simulated delay</option><option value="cancel">Simulated cancellation</option></select></label><label>Delay (minutes)<input id="delay" type="number" min="0" max="720" value="90"></label></div><div class="hero-actions"><button type="button" class="button" id="simulate">Replan journey</button><button type="button" class="secondary" id="reset-simulation">Restore original</button></div><div id="recovery" aria-live="polite"></div></div></section>
+<section id="assistance" class="panel"><div class="section-heading"><div><span class="eyebrow">WHEN PLANS CHANGE</span><h2>Travel assistance centre</h2></div></div><p>Find useful places and provider pages at your selected city. Availability must be verified with each provider.</p><div id="service-grid" class="service-grid"></div></section>
+</main><footer><strong>JourneyShield</strong><span>Winter Hacks · Frost Byte</span><span>Weather: Open-Meteo / CAMS · Transport: synthetic demo</span></footer>
+</body></html>

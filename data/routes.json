@@ -1,136 +1,32 @@
-
 {
-  "source": "Synthetic hackathon demonstration data",
+  "disclaimer": "Synthetic demonstration services, repeated daily. Not a real transport timetable, fare or availability feed.",
   "routes": [
-    {
-      "id": "T01",
-      "from": "Kadapa",
-      "to": "Kurnool",
-      "mode": "train",
-      "departure": "08:00",
-      "duration_min": 150,
-      "cost": 180,
-      "comfort": 3
-    },
-    {
-      "id": "T02",
-      "from": "Kurnool",
-      "to": "Hyderabad",
-      "mode": "train",
-      "departure": "11:00",
-      "duration_min": 210,
-      "cost": 290,
-      "comfort": 3
-    },
-    {
-      "id": "B01",
-      "from": "Kurnool",
-      "to": "Hyderabad",
-      "mode": "bus",
-      "departure": "12:45",
-      "duration_min": 240,
-      "cost": 450,
-      "comfort": 3
-    },
-    {
-      "id": "C01",
-      "from": "Kurnool",
-      "to": "Hyderabad",
-      "mode": "cab",
-      "departure": "12:30",
-      "duration_min": 180,
-      "cost": 1470,
-      "comfort": 4
-    },
-    {
-      "id": "B02",
-      "from": "Kadapa",
-      "to": "Hyderabad",
-      "mode": "bus",
-      "departure": "08:30",
-      "duration_min": 450,
-      "cost": 750,
-      "comfort": 3
-    },
-    {
-      "id": "T03",
-      "from": "Kadapa",
-      "to": "Hyderabad",
-      "mode": "train",
-      "departure": "09:30",
-      "duration_min": 450,
-      "cost": 550,
-      "comfort": 4
-    },
-    {
-      "id": "B03",
-      "from": "Kadapa",
-      "to": "Tirupati",
-      "mode": "bus",
-      "departure": "08:15",
-      "duration_min": 180,
-      "cost": 280,
-      "comfort": 3
-    },
-    {
-      "id": "T04",
-      "from": "Tirupati",
-      "to": "Chennai",
-      "mode": "train",
-      "departure": "12:00",
-      "duration_min": 180,
-      "cost": 220,
-      "comfort": 3
-    },
-    {
-      "id": "T05",
-      "from": "Visakhapatnam",
-      "to": "Vijayawada",
-      "mode": "train",
-      "departure": "08:00",
-      "duration_min": 300,
-      "cost": 350,
-      "comfort": 4
-    },
-    {
-      "id": "B04",
-      "from": "Vijayawada",
-      "to": "Hyderabad",
-      "mode": "bus",
-      "departure": "14:00",
-      "duration_min": 300,
-      "cost": 650,
-      "comfort": 3
-    },
-    {
-      "id": "T06",
-      "from": "Vijayawada",
-      "to": "Hyderabad",
-      "mode": "train",
-      "departure": "14:30",
-      "duration_min": 300,
-      "cost": 400,
-      "comfort": 4
-    },
-    {
-      "id": "F01",
-      "from": "Visakhapatnam",
-      "to": "Hyderabad Airport",
-      "mode": "flight",
-      "departure": "10:00",
-      "duration_min": 90,
-      "cost": 4200,
-      "comfort": 4
-    },
-    {
-      "id": "B05",
-      "from": "Hyderabad Airport",
-      "to": "Hyderabad",
-      "mode": "bus",
-      "departure": "12:30",
-      "duration_min": 60,
-      "cost": 300,
-      "comfort": 3
-    }
+    ["T01","Kadapa","Kurnool","train","08:00",150,180,3],
+    ["T02","Kurnool","Hyderabad","train","11:00",210,290,3],
+    ["B01","Kurnool","Hyderabad","bus","12:45",240,450,3],
+    ["C01","Kurnool","Hyderabad","cab","12:30",180,1470,4],
+    ["B02","Kadapa","Hyderabad","bus","08:30",450,750,3],
+    ["T03","Kadapa","Hyderabad","train","09:30",450,550,4],
+    ["B03","Kadapa","Tirupati","bus","08:15",180,280,3],
+    ["T04","Tirupati","Chennai","train","12:00",180,220,3],
+    ["T05","Visakhapatnam","Vijayawada","train","08:00",300,350,4],
+    ["B04","Vijayawada","Hyderabad","bus","14:00",300,650,3],
+    ["T06","Vijayawada","Hyderabad","train","14:30",300,400,4],
+    ["F01","Visakhapatnam","Hyderabad Airport","flight","10:00",90,4200,4],
+    ["B05","Hyderabad Airport","Hyderabad","bus","12:30",60,300,3],
+    ["C02","Hyderabad Airport","Hyderabad","cab","12:00",45,750,4],
+    ["T07","Hyderabad","Vijayawada","train","08:00",300,400,4],
+    ["T08","Vijayawada","Visakhapatnam","train","14:00",300,350,4],
+    ["T09","Hyderabad","Kurnool","train","08:30",210,290,3],
+    ["B06","Kurnool","Kadapa","bus","13:00",150,300,3],
+    ["T10","Hyderabad","Kadapa","train","10:00",450,550,4],
+    ["B07","Chennai","Tirupati","bus","08:00",180,260,3],
+    ["B08","Tirupati","Kadapa","bus","12:00",180,280,3],
+    ["T11","Tirupati","Bengaluru","train","14:00",240,380,4],
+    ["B09","Bengaluru","Tirupati","bus","09:00",240,480,3],
+    ["F02","Bengaluru","Hyderabad Airport","flight","09:00",75,3500,4],
+    ["M01","Hyderabad","Secunderabad","metro","17:00",25,45,4],
+    ["M02","Secunderabad","Hyderabad","metro","07:00",25,45,4],
+    ["R01","Secunderabad","Hyderabad","bike taxi","07:15",35,120,2]
   ]
 }

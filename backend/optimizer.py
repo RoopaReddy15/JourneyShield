@@ -1,320 +1,180 @@
-
+"""Time-dependent directed graph with budget, mode and transfer constraints."""
+from .policy import route_allowed
 import json
+import math
 from pathlib import Path
 from collections import defaultdict
 
+DATA = Path(__file__).resolve().parents[1] / "data" / "routes.json"
+ROUTES = json.loads(DATA.read_text(encoding="utf-8"))["routes"]
+CITIES = sorted({city for route in ROUTES for city in route[1:3]})
+MODES = {"train", "bus", "cab", "flight", "metro", "bike taxi"}
+ALIASES = {"vizag":"Visakhapatnam","visakhapatnam":"Visakhapatnam","vishakhapatnam":"Visakhapatnam",
+           "bangalore":"Bengaluru","cuddapah":"Kadapa","hyd":"Hyderabad","vijaywada":"Vijayawada",
+           "secunderabad":"Secunderabad","tirupathi":"Tirupati","madras":"Chennai"}
+def city_name(value):
+    if not isinstance(value, str):
+        raise ValueError("Enter a city name.")
+    name = value.split(",")[0].strip()
+    return ALIASES.get(name.casefold(), next((c for c in CITIES if c.casefold()==name.casefold()), name))
 
-# =====================================
-# LOAD TRANSPORT DATA
-# =====================================
+def minutes(value):
+    if not isinstance(value, str) or len(value)!=5 or value[2]!=":" or not value.replace(":","").isdigit():
+        raise ValueError("Time must be HH:MM.")
+    h,m = map(int,value.split(":"))
+    if not (0<=h<24 and 0<=m<60):
+        raise ValueError("Time must be HH:MM.")
+    return 60*h+m
 
-DATA_FILE = (
-    Path(__file__).resolve().parents[1]
-    / "data"
-    / "routes.json"
-)
+def clock(t):
+    day, time = divmod(t, 1440)
+    h,m = divmod(time,60)
+    return (f"Day {day+1}, " if day else "")+f"{h:02d}:{m:02d}"
 
+def number(value, low, high, name):
+    if isinstance(value, bool) or not isinstance(value,(float,int)) or not math.isfinite(value) or not low<=value<=high:
+        raise ValueError(f"{name} must be between {low} and {high}.")
+    return value
 
-def load_routes():
-    with open(DATA_FILE, encoding="utf-8") as file:
-        return json.load(file)["routes"]
+def weather_context(raw):
+    result = {}
+    if not isinstance(raw,dict):
+        return result
+    for key, bounds in {"visibility":(0,150000),"aqi":(0,1000),"temperature":(-100,70),"code":(0,99)}.items():
+        x = raw.get(key)
+        if isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x) and bounds[0]<=x<=bounds[1]:
+            result[key]=x
+    return result
 
+def advice(weather):
+    messages=[]
+    if not weather:
+        return ["Climate data unavailable. Check official advisories and your operator before departure."]
+    vis,aqi,code,temp=(weather.get(k) for k in ("visibility","aqi","code","temperature"))
+    if (vis is not None and vis<1000) or code in (45,48):
+        messages.append("Low visibility or fog signal: check operator updates and official weather advisories; consider a later departure.")
+    if code is not None and (51<=code<=86 or code>=95):
+        messages.append("Precipitation or storm signal: check travel advisories and provider updates; allow a larger connection buffer.")
+    if aqi is not None and aqi>100:
+        messages.append("Elevated modeled US AQI: review local air-quality advisories and reduce unnecessary exposure, especially while waiting outdoors.")
+    if temp is not None and (temp<8 or temp>35):
+        messages.append("Temperature extremes may affect comfort; plan suitable shelter and clothing.")
+    if not messages:
+        messages.append("No high-priority signal in the supplied climate fields. This is not a guarantee of safe travel; check official alerts.")
+    return messages
 
-# =====================================
-# TIME UTILITIES
-# =====================================
+def climate_penalty(route, climate):
+    # Contextual demo score, not a calibrated safety or delay prediction.
+    vis,aqi,code=(climate.get(k) for k in ("visibility","aqi","code"))
+    poor = (vis is not None and vis<1000) or code in (45,48) or (code is not None and (51<=code<=86 or code>=95))
+    road=sum(l["mode"] in {"bus","cab","bike taxi"} for l in route["legs"])
+    exposed=sum(l["mode"]=="bike taxi" for l in route["legs"])
+    return (road*30 if poor else 0)+(exposed*40 if aqi is not None and aqi>100 else 0)
 
-def to_minutes(time):
-    hours, minutes = map(int, time.split(":"))
-    return hours * 60 + minutes
-
-
-def format_time(minutes):
-    day, remaining = divmod(minutes, 1440)
-    hours, mins = divmod(remaining, 60)
-
-    time = f"{hours:02d}:{mins:02d}"
-
-    if day:
-        return f"Day {day + 1}, {time}"
-
-    return time
-
-
-def next_departure(departure, earliest):
-    scheduled = to_minutes(departure)
-
-    # Demo services repeat daily.
-
-    while scheduled < earliest:
-        scheduled += 1440
-
-    return scheduled
-
-
-def normalize_city(city):
-    return city.split(",")[0].strip().casefold()
-
-
-# =====================================
-# CREATE TRANSPORT GRAPH
-# =====================================
-
-def create_graph(routes):
-    graph = defaultdict(list)
-
-    for route in routes:
-        origin = normalize_city(route["from"])
-        graph[origin].append(route)
-
-    return graph
-
-
-# =====================================
-# ROUTE SEARCH
-# =====================================
-
-def find_journeys(
-    origin,
-    destination,
-    budget,
-    modes,
-    priority="balanced",
-    start_time="08:00",
-    delays=None,
-    cancelled=None
-):
-
-    delays = delays or {}
-    cancelled = set(cancelled or [])
-
-    graph = create_graph(load_routes())
-
-    origin = normalize_city(origin)
-    destination = normalize_city(destination)
-
-    start = to_minutes(start_time)
-
-    results = []
-
-    def search(
-        city,
-        current_time,
-        total_cost,
-        path,
-        visited
-    ):
-
-        # Destination reached.
-
-        if city == destination and path:
-
-            elapsed = current_time - start
-
-            comfort = sum(
-                leg["comfort"] for leg in path
-            ) / len(path)
-
-            results.append({
-                "legs": path.copy(),
-                "total_cost": total_cost,
-                "total_minutes": elapsed,
-                "transfers": len(path) - 1,
-                "comfort": round(comfort, 2),
-                "arrival": format_time(current_time),
-                "overnight": current_time >= 1440,
-                "data_source": "Synthetic demo schedules"
-            })
-
+def search(origin, destination, budget, modes, start, priority, climate=None, disturbance=None, deadline=None, buffer=20):
+    climate=climate or {}
+    disturbance=disturbance or {}
+    adjacency=defaultdict(list)
+    for row in ROUTES:
+        adjacency[row[1]].append(row)
+    found=[]
+    horizon=start+2160
+    if deadline is not None:
+        horizon=min(horizon,deadline)
+    def visit(city, now, cost, legs, visited):
+        if city==destination and legs:
+            duration=now-start
+            found.append({"legs":legs,"cost":cost,"duration":duration,"arrival":clock(now),"arrival_minute":now,
+                          "transfers":len(legs)-1,"comfort":round(sum(l["comfort"] for l in legs)/len(legs),1)})
             return
-
-        # Limit search complexity.
-
-        if len(path) >= 4:
+        if len(legs)>=4:
             return
-
-        for route in graph.get(city, []):
-
-            # Respect selected modes.
-
-            if route["mode"] not in modes:
+        for rid,src,dst,mode,dep,dur,price,comfort in adjacency[city]:
+            if dst in visited or not route_allowed(cost + price, budget, [mode], modes):
                 continue
-
-            # Ignore cancelled services.
-
-            if route["id"] in cancelled:
+            hit=rid==disturbance.get("id")
+            if hit and disturbance.get("type")=="cancel":
                 continue
-
-            next_city = normalize_city(route["to"])
-
-            # Prevent cycles.
-
-            if next_city in visited:
+            earliest=now+(buffer if legs else 0)
+            departure=minutes(dep)
+            departure+=max(0,math.ceil((earliest-departure)/1440))*1440
+            arrival=departure+dur+(disturbance.get("minutes",0) if hit and disturbance.get("type")=="delay" else 0)
+            if arrival>horizon:
                 continue
+            leg={"id":rid,"from":src,"to":dst,"mode":mode,"departure":clock(departure),
+                 "arrival":clock(arrival),"departure_minute":departure,"arrival_minute":arrival,
+                 "cost":price,"comfort":comfort,"delayed":bool(hit and disturbance.get("type")=="delay")}
+            visit(dst,arrival,cost+price,legs+[leg],visited|{dst})
+    visit(origin,start,0,[],{origin})
+    for r in found:
+        p=climate_penalty(r,climate)
+        r["climate_penalty"]=p
+        if priority=="fastest": score=r["duration"]+p
+        elif priority=="cheapest": score=r["cost"]+p
+        elif priority=="comfort": score=(5-r["comfort"])*100+r["transfers"]*45+r["duration"]*.15+p
+        else: score=r["duration"]*.45+r["cost"]*.25+r["transfers"]*30+(5-r["comfort"])*20+p
+        r["score"]=round(score,1)
+        r["explanation"]=f"{r['transfers']} transfer(s), ₹{r['cost']}, arrives {r['arrival']}. "+(
+            "Climate context adds a heuristic penalty to certain modes; not a safety prediction." if p else
+            "Ranked using your selected priority, budget, and available demo services.")
+    return sorted(found,key=lambda r:(r["score"],r["arrival_minute"],r["cost"]))[:8]
 
-            new_cost = total_cost + route["cost"]
-
-            # Respect maximum budget.
-
-            if new_cost > budget:
-                continue
-
-            # Assume a 20-minute transfer buffer.
-
-            transfer_buffer = 20 if path else 0
-
-            earliest = current_time + transfer_buffer
-
-            departure = next_departure(
-                route["departure"],
-                earliest
-            )
-
-            delay = max(0, delays.get(route["id"], 0))
-
-            arrival = (
-                departure
-                + route["duration_min"]
-                + delay
-            )
-
-            # Limit demo journeys to 36 hours.
-
-            if arrival - start > 2160:
-                continue
-
-            leg = {
-                **route,
-                "departure_actual": format_time(departure),
-                "arrival_actual": format_time(arrival),
-                "delay_minutes": delay,
-                "waiting_minutes": departure - current_time
-            }
-
-            search(
-                next_city,
-                arrival,
-                new_cost,
-                path + [leg],
-                visited | {next_city}
-            )
-
-    # Start graph traversal.
-
-    search(
-        origin,
-        start,
-        0,
-        [],
-        {origin}
-    )
-
-    # =================================
-    # PERSONALIZED RANKING
-    # =================================
-
-    if priority == "fastest":
-
-        results.sort(key=lambda r: (
-            r["total_minutes"],
-            r["total_cost"]
-        ))
-
-    elif priority == "cheapest":
-
-        results.sort(key=lambda r: (
-            r["total_cost"],
-            r["total_minutes"]
-        ))
-
-    elif priority == "comfort":
-
-        results.sort(key=lambda r: (
-            -r["comfort"],
-            r["transfers"],
-            r["total_minutes"]
-        ))
-
-    else:
-
-        # Weighted ranking:
-        # Time 45%, cost 40%,
-        # transfers 10%, comfort 5%
-        # with illustrative normalization.
-
-        def score(route):
-
-            return (
-                0.45 * (route["total_minutes"] / 720)
-                + 0.40 * (
-                    route["total_cost"] / max(budget, 1)
-                )
-                + 0.10 * route["transfers"]
-                + 0.05 * (
-                    (5 - route["comfort"]) / 4
-                )
-            )
-
-        results.sort(key=score)
-
-    return results[:5]
-
-
-# =====================================
-# TERMINAL DEMONSTRATION
-# =====================================
-
-def show_results(title, journeys):
-
-    print("\n" + "=" * 45)
-    print(title)
-    print("=" * 45)
-
-    if not journeys:
-        print("No feasible journey in this demo dataset.")
-        return
-
-    for number, journey in enumerate(journeys, 1):
-
-        print(f"\nOption {number}")
-
-        for leg in journey["legs"]:
-
-            print(
-                f'{leg["from"]} -> {leg["to"]}'
-                f' | {leg["mode"].upper()}'
-                f' | {leg["departure_actual"]}'
-                f' -> {leg["arrival_actual"]}'
-            )
-
-        print(f'Cost: INR {journey["total_cost"]}')
-        print(f'Time: {journey["total_minutes"]} minutes')
-        print(f'Transfers: {journey["transfers"]}')
-        print(f'Arrival: {journey["arrival"]}')
-
-
-if __name__ == "__main__":
-
-    normal = find_journeys(
-        "Kadapa",
-        "Hyderabad",
-        2000,
-        ["train", "bus", "cab"],
-        priority="fastest"
-    )
-
-    show_results("NORMAL JOURNEY", normal)
-
-    disrupted = find_journeys(
-        "Kadapa",
-        "Hyderabad",
-        2000,
-        ["train", "bus", "cab"],
-        priority="fastest",
-        delays={"T01": 90}
-    )
-
-    show_results(
-        "JOURNEY AFTER SIMULATED 90-MINUTE DELAY",
-        disrupted
-    )
+def plan(payload):
+    if not isinstance(payload,dict):
+        raise ValueError("Expected a JSON object.")
+    origin=city_name(payload.get("origin",""))
+    destination=city_name(payload.get("destination",""))
+    if not origin or not destination or origin==destination:
+        raise ValueError("Choose two different cities.")
+    budget=number(payload.get("budget",2000),0,100000,"Budget")
+    modes=payload.get("modes",list(MODES))
+    if not isinstance(modes,list) or not modes or any(not isinstance(m,str) or m not in MODES for m in modes):
+        raise ValueError("Select at least one valid transport mode.")
+    priority=payload.get("priority","balanced")
+    if priority not in ("fastest","cheapest","comfort","balanced"):
+        raise ValueError("Invalid travel priority.")
+    start=minutes(payload.get("departure","08:00"))
+    deadline=None
+    if payload.get("deadline"):
+        deadline=minutes(payload["deadline"])
+        if deadline<start: deadline+=1440
+    climate=weather_context(payload.get("climate"))
+    buffer=45 if ((climate.get("visibility",100000)<1000) or climate.get("code") in (45,48)) else 20
+    event=payload.get("disruption") or {}
+    if not isinstance(event,dict): raise ValueError("Invalid disruption.")
+    if event:
+        if event.get("id") not in {r[0] for r in ROUTES} or event.get("type") not in ("delay","cancel"):
+            raise ValueError("Invalid simulated service or event type.")
+        event={"id":event["id"],"type":event["type"],"minutes":int(number(event.get("minutes",90),0,720,"Delay"))}
+    results=search(origin,destination,budget,set(modes),start,priority,climate,event,deadline,buffer)
+    supported=origin in CITIES and destination in CITIES
+    summary=("The route network is a limited synthetic demonstration; this city pair is not covered." if not supported else
+             "No matching demo routes. Try a larger budget, more modes, a later deadline, or a different departure time." if not results else
+             f"{len(results)} matching demo option(s). Ranked by {priority} with climate context.")
+    recovery=None
+    # In-journey recovery: only if the affected service belongs to the selected original route.
+    if event:
+        original=search(origin,destination,budget,set(modes),start,priority,climate,{},deadline,buffer)
+        affected=next((r for r in original if any(l["id"]==event["id"] for l in r["legs"])),None)
+        if affected:
+            prefix=[]
+            for leg in affected["legs"]:
+                if leg["id"]==event["id"]:
+                    if event["type"]=="delay":
+                        prefix.append(leg)
+                        location=leg["to"]
+                        ready=leg["arrival_minute"]+event["minutes"]
+                    else:
+                        location=leg["from"]
+                        ready=leg["departure_minute"]
+                    break
+                prefix.append(leg)
+            spent=sum(l["cost"] for l in prefix)
+            alternate=[] if location==destination else search(location,destination,budget-spent,set(modes),ready+buffer,priority,climate,event,deadline,buffer)
+            recovery={"city":location,"ready":clock(ready),"spent":spent,"remaining_budget":budget-spent,
+                      "options":alternate,"arrived":location==destination,
+                      "note":"Simulated in-journey recovery. Alternatives start at the affected location, not the original departure."}
+    return {"origin":origin,"destination":destination,"supported":supported,"summary":summary,"routes":results,
+            "climate_advice":advice(climate),"connection_buffer":buffer,"recovery":recovery,
+            "data_source":"Synthetic demo schedules, fares, comfort and disruptions; not live booking data.",
+            "supported_cities":CITIES}
