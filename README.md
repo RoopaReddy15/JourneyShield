@@ -65,6 +65,24 @@ JourneyShield/
 
 ## 4. AWS integration
 
+JourneyShield uses Cedar, an AWS-developed open-source
+policy engine, through the cedarpy Python bindings.
+
+Cedar evaluates cumulative journey costs and permitted
+transport modes during multimodal graph exploration.
+
+The application runs locally without AWS cloud
+credentials. Lambda and SAM deployment configurations
+are included, but cloud deployment is pending.
+
+All 11 backend tests passed.
+
+Install dependencies:
+py -m pip install -r requirements.txt
+
+Run:
+py -m backend.server
+
 The same API and frontend are packaged in an AWS Lambda function using API Gateway HTTP API. SAM template provides a publicly accessible demo site and API, with request throttling and a reserved-concurrency setting. No login is built in; do not send personal information. No AWS resources have been created by this archive.
 
 **You do not need to redeem promotional credits to run the local version.** A free AWS account plan is not eligible for additional promotional credits. Upgrading to a paid account can lead to charges beyond eligible credits, for ineligible services, or after expiry. Verify the account, balance, expiration, applicable services and costs before deploying. Budget alerts and throttling are not a hard total cost cap. Never put a promo code, AWS access key, or credentials in the source or Git.
