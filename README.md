@@ -1,161 +1,328 @@
-# JourneyShield — Plan. Adapt. Reach.
+# ◈ JourneyShield
 
-**Frost Byte · AWS Winter Hacks**  
-A climate-aware travel and disruption-recovery prototype for Indian journeys.
+**Plan. Adapt. Reach.**
 
-## 1. Run in VS Code (Windows)
+*A climate-aware multimodal travel planner that helps travellers plan connected journeys, understand environmental conditions, and recover when their travel plans change.*
 
-Unzip this archive into a NEW folder first. Do not overwrite your existing Git repository without backing it up. Open the extracted JourneyShield folder (the folder containing this README) in VS Code. Stop any previously running JourneyShield servers with Ctrl+C.
+**Team:** Frost Byte · **Event:** AWS Winter Hacks · **Status:** Working local prototype
 
-Open Terminal → New Terminal, then:
+[Project idea](#the-idea) · [Features](#key-features) · [Architecture](#system-architecture) · [Run locally](#getting-started) · [Demo](#demonstration) · [Testing](#testing)
+
+![JourneyShield home screen](docs/screenshots/home.jpg)
+
+*Actual prototype screenshot. Live external weather was unavailable during this capture; the winter scenario below uses explicitly simulated conditions.*
+
+## The idea
+
+### The problem
+
+A journey is rarely a single ticket. Imagine booking a train from Kadapa to Kurnool and then another train to Hyderabad. Fog delays the first train, so the second connection is missed. The traveller must now work out what to do next: wait for another train, take a bus, hire a cab, find a place to stay, or seek assistance.
+
+Weather, air quality, travel schedules, personal preferences and contingency plans often live in separate tools. JourneyShield explores how these can work together.
+
+### Our solution
+
+JourneyShield began as a fog-focused connecting-train concept and evolved into a **many-to-many, multimodal travel and disruption-recovery system**. Instead of treating a trip as a single transport choice, it represents locations as nodes and scheduled transport services as directed edges in a graph.
+
+The application combines environmental context, budget, arrival constraints and permitted modes to present feasible connected journeys. If an interruption occurs, it recomputes alternatives both before departure and from the affected location during the journey. When continuing is difficult, a separate assistance centre helps travellers discover nearby services.
+
+The central idea is not simply to find transport. It is to **help a traveller decide what to do next when the original journey no longer works**.
+
+## Key features
+
+| Feature | What JourneyShield does |
+| --- | --- |
+| 🌦️ Climate intelligence | Displays modeled temperature, visibility, humidity, wind, weather conditions, US AQI, and particulate-matter values when available. Compares departure and destination conditions. |
+| 🎨 Weather-responsive interface | Changes the atmosphere and theme for fog, rain, sunshine, snow, storm, clouds and clear-night conditions. Manual appearance choices are also available. |
+| 📍 Smart location search | Suggests locations while typing, using curated aliases and approximate matching alongside Open-Meteo geocoding. |
+| 🚆 Multimodal planning | Searches connected train, bus, cab, flight, metro and bike-taxi services within a limited synthetic network. |
+| 🎯 Personalised recommendations | Considers budget, departure time, optional arrival deadline, allowed modes and priorities such as fastest, cheapest, higher demo comfort and balanced. |
+| 🛡️ Cedar policy checks | Uses the AWS-developed Cedar policy engine to evaluate candidate journey costs and permitted modes during search. |
+| 🔄 Disruption recovery | Simulates delays or cancellations, recomputes feasible routes, and recommends onward travel from the affected location. |
+| 🏨 Travel assistance | Provides location-specific searches for transport, accommodation, healthcare, police and everyday essentials. |
+
+### Climate comes first
+
+The weather dashboard is positioned before the journey planner because environmental context is a core part of the decision engine, not just decoration. Low-visibility or fog conditions increase the modeled transfer buffer from 20 to 45 minutes; certain road or exposed transport modes receive heuristic ranking penalties under specified conditions. These are demonstration rules, not verified safety or delay predictions.
+
+| Winter scenario — simulated fog | Manual rain-theme preview |
+| --- | --- |
+| ![Winter scenario showing fog and simulated AQI](docs/screenshots/climate-fog.jpg) | ![Rain theme preview](docs/screenshots/rain-theme.jpg) |
+
+### Personalised route selection
+
+![Location autocomplete in the journey planner](docs/screenshots/planner.jpg)
+
+JourneyShield shows possible routes first, including their individual legs, cost, elapsed time, transfers, arrival time and demo comfort. Travellers can review a route before following an external transport-provider link.
+
+![Ranked simulated multimodal journey options](docs/screenshots/route-options.jpg)
+
+### Recovery and assistance
+
+![Onward route options from Kurnool after a simulated delay](docs/screenshots/disruption-recovery.jpg)
+
+Recovery accounts for the affected location, modeled time of the event, money already spent and remaining budget.
+
+![JourneyShield assistance centre](docs/screenshots/assistance.jpg)
+
+The assistance centre includes Mobility Hub, Stay Finder, Care Finder, Travel Guardian, Emergency Assistance and Nearby Essentials. These are discovery links and guidance, not verified bookings, dispatch services or live availability feeds.
+
+## System architecture
+
+```mermaid
+flowchart TD
+    U["Traveller"] --> UI["Responsive web interface"]
+    UI --> GEO["Open-Meteo geocoding"]
+    UI --> WX["Open-Meteo weather / CAMS air quality"]
+    GEO --> UI
+    WX --> UI
+    UI --> LOCAL["Python HTTP server - tested local runtime"]
+    UI -. "Optional cloud deployment" .-> GW["Amazon API Gateway - HTTP API"]
+    GW -.-> L["AWS Lambda - Python handler"]
+    LOCAL --> API["Shared JSON API"]
+    L -.-> API
+    API --> OPT["Time-dependent graph optimizer"]
+    DATA["Synthetic transport network"] --> OPT
+    OPT <--> CEDAR["Cedar policy engine / cedarpy"]
+    OPT --> R["Ranked routes + recovery options"]
+    R --> API
+    UI --> A["External transport and assistance searches"]
+```
+
+The solid paths represent the locally implemented application; dotted paths represent deployment configuration and a handler tested locally, not a deployed AWS endpoint.
+
+### Recommendation workflow
+
+1. Normalize the selected origin and destination, validate preferences and retrieve available model weather.
+2. Represent scheduled services as edges with transport mode, cost, departure, duration and synthetic comfort.
+3. Enumerate feasible acyclic journeys with up to four legs, within a 36-hour search horizon.
+4. Apply Cedar checks for cumulative cost and permitted transport modes; enforce scheduling, transfer buffers and the optional arrival deadline.
+5. Rank the matching options using the selected priority and climate-context penalties.
+6. If a delay or cancellation is simulated, recalculate pre-departure options and onward alternatives using the remaining budget.
+
+This is an explainable graph-based decision system with heuristic scoring, not an LLM or trained machine-learning model.
+
+## AWS integration
+
+JourneyShield integrates **Cedar**, an open-source policy language and engine developed by AWS, through the `cedarpy` Python package.
+
+The policy in [backend/policy.py](backend/policy.py) is evaluated during route exploration:
+
+```cedar
+permit(principal, action, resource)
+when {
+    context.cost <= context.budget &&
+    context.allowedModes.containsAll(context.usedModes)
+};
+```
+
+For each candidate leg, the optimizer passes the proposed cumulative cost and transport mode to Cedar. The policy engine returns an ALLOW or DENY decision. The search discards disallowed candidates. Other journey constraints are handled by the Python optimizer.
+
+| AWS component | Implementation status |
+| --- | --- |
+| Cedar policy engine | Integrated and exercised in the working local prototype |
+| AWS Lambda handler | Implemented; tested locally with HTTP API v2 event objects |
+| Amazon API Gateway | Configured in the AWS SAM template; cloud deployment pending |
+| AWS SAM / CloudFormation | Deployment template included; not deployed or verified in an AWS account |
+
+No AWS cloud credentials are needed to run or demonstrate the current local prototype. Amazon Bedrock is a possible future enhancement, not an integrated service.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | HTML5, CSS3, JavaScript |
+| Backend | Python, standard-library HTTP server, JSON API |
+| Route intelligence | Directed multigraph, time-dependent search, heuristic ranking |
+| Policy enforcement | Cedar via `cedarpy==4.12.2` |
+| Environment data | Open-Meteo weather and geocoding, CAMS air-quality model |
+| Transport data | Local JSON dataset (27 synthetic service records across 10 network locations) |
+| Cloud readiness | AWS Lambda, API Gateway and AWS SAM template |
+| Testing | Python `unittest` |
+| Version control | Git and GitHub |
+
+## Project structure
+
+```text
+JourneyShield/
+├── frontend/
+│   ├── index.html          # Climate dashboard, planner and results
+│   ├── style.css           # Responsive layout and weather themes
+│   ├── app.js              # Weather, search, routes and recovery UI
+│   ├── assistance.html     # Assistance page
+│   ├── assistance.js       # Location-specific service discovery
+│   ├── shared.js           # Shared theme and service logic
+│   ├── config.js           # API base URL configuration
+│   └── favicon.svg         # Project icon
+├── backend/
+│   ├── __init__.py         # Python package
+│   ├── optimizer.py        # Multimodal graph search and recovery
+│   ├── policy.py           # Cedar policy evaluation
+│   ├── api.py              # Shared API routing and validation
+│   ├── server.py           # Local web and API server
+│   └── lambda_function.py  # AWS Lambda HTTP API handler
+├── data/
+│   └── routes.json         # Synthetic transport network
+├── tests/
+│   └── test_journey.py      # Automated backend tests
+├── docs/
+│   └── screenshots/        # Actual prototype screenshots
+├── requirements.txt       # Python dependency
+├── template.yaml           # AWS SAM deployment configuration
+├── DEMO.md                 # Demo presentation outline
+├── .gitignore              # Excludes local and sensitive files
+└── README.md
+```
+
+## Getting started
+
+### Prerequisites
+
+- Python 3.13 or 3.14 is recommended (Python 3.14 was used during development; the Lambda template targets Python 3.13).
+- Git and a modern web browser.
+- Internet access for external weather, geocoding and provider searches. The bundled transport network and winter scenario work locally.
+
+### Windows — PowerShell
 
 ```powershell
+git clone https://github.com/RoopaReddy15/JourneyShield.git
+cd JourneyShield
+py -m pip install -r requirements.txt
 py -m backend.server
 ```
 
-Open **http://127.0.0.1:8000** in Chrome. Keep the terminal running. This version uses one server for both frontend and API; no pip install or extra frontend server is needed. Python 3.10+ recommended. On Linux/macOS use `python3 -m backend.server`.
+### macOS / Linux
 
-### Test
+```bash
+git clone https://github.com/RoopaReddy15/JourneyShield.git
+cd JourneyShield
+python3 -m pip install -r requirements.txt
+python3 -m backend.server
+```
 
-In another terminal in the same folder:
+You may use a virtual environment to isolate dependencies. If you already have the repository, open that folder and skip cloning.
+
+Open **http://127.0.0.1:8000/** in a browser. Keep the terminal running; use Ctrl+C to stop the server when finished. There is no separate frontend development server, database, npm installation or AWS key required for local use.
+
+## Demonstration
+
+### Scenario: connecting journey disrupted by fog
+
+Set the following inputs:
+
+| Preference | Value |
+| --- | --- |
+| Departure | Kadapa |
+| Destination | Hyderabad |
+| Budget | ₹2,000 |
+| Departure time | 08:00 |
+| Priority | Urgent arrival / fastest |
+| Modes | Train, bus, cab |
+| Climate scenario | Winter demo: fog, visibility 150 m, US AQI 165 |
+
+1. Use the **Winter demo** button to apply simulated conditions, then find journey options with the above preferences.
+2. Inspect the available connected routes and their individual legs.
+3. In **Test a disruption**, select service T01 and simulate a 90-minute delay.
+4. Select **Replan journey** and compare the refreshed recommendations.
+5. Check the onward recovery section and explore location-specific assistance in Kurnool.
+
+| Output from the actual demo engine | Result |
+| --- | --- |
+| Top-ranked route before delay, in simulated fog | Train → Cab via Kurnool, ₹1,650, arrival 15:30 |
+| Top-ranked pre-departure alternative after delay | Direct bus, ₹750, arrival 16:00 |
+| Affected location in the in-journey scenario | Kurnool, ready at 12:00 |
+| Remaining budget | ₹1,820 |
+| Top-ranked onward alternative | Bus, ₹450, departure 12:45, arrival 16:45 |
+
+These values were verified by executing the project. They are illustrative synthetic schedule outputs, not actual transport availability. The ranking includes a climate heuristic, so the label “fastest” corresponds to the priority-adjusted score rather than a guarantee of earliest real arrival.
+
+See [DEMO.md](DEMO.md) for the original presentation outline. The captioned demo video is a separate submission artifact.
+
+<!-- After uploading the video to YouTube, optionally add its public or unlisted URL here. -->
+
+## API reference
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/health` | Service health status |
+| GET | `/api/network` | Supported network locations and modes |
+| POST | `/api/journeys` | Plan journeys with optional climate and disruption context |
+
+Example request body for `POST /api/journeys`:
+
+```json
+{
+  "origin": "Kadapa",
+  "destination": "Hyderabad",
+  "budget": 2000,
+  "departure": "08:00",
+  "priority": "fastest",
+  "modes": ["train", "bus", "cab"],
+  "climate": {"visibility": 150, "code": 45, "aqi": 165},
+  "disruption": {"id": "T01", "type": "delay", "minutes": 90}
+}
+```
+
+The API returns ranked routes, individual journey legs, climate advice, the connection buffer, and recovery details when available. Climate fields in an API request are untrusted client-provided context.
+
+## Testing
+
+Run from the project root after installing dependencies:
 
 ```powershell
 py -m unittest discover -s tests -v
 ```
 
-Try the **Winter demo** button on the planner, which intentionally applies a synthetic fog scenario. Choose a service and simulate its delay or cancellation. Also try a normal journey using actual model weather. You can search city names, variants such as Vizag, Bangalore and Hyd, or select the suggested place. Only demo network cities have route data.
+On macOS/Linux, replace `py` with `python3`.
 
-## 2. Project structure
+**Verification: all 11 backend tests passed** on the submitted source. Tests cover connected journeys and prices, delay recovery, cancellation, budget/mode constraints, fog-aware transfer buffers, aliases, unsupported locations, invalid inputs, arrival deadlines, and local Lambda handler behavior.
 
-```
-JourneyShield/
-  frontend/
-    index.html         Climate, journey planner, recommendations
-    style.css          Responsive weather-specific animated themes
-    app.js             Weather, AQI, autocomplete, route API, disruption UI
-    assistance.html    Multi-service assistance page
-    assistance.js      Map/provider links and optional location-link creation
-    shared.js          Shared theming and service cards
-    config.js          Same-origin API setting
-    favicon.svg        Original shield mark
-  backend/
-    __init__.py
-    optimizer.py       Budget-constrained time-dependent graph search
-    api.py             JSON API validation and routing
-    server.py          Local server including static frontend
-    lambda_function.py AWS HTTP API v2 handler
-  data/routes.json     Clearly labeled synthetic transport network
-  tests/test_journey.py
-  template.yaml        AWS SAM CloudFormation configuration
-  requirements.txt    No local third-party dependencies
-  README.md
-  DEMO.md
-  .gitignore
-```
+## Optional AWS deployment
 
-## 3. How it works
+[template.yaml](template.yaml) defines a Lambda function and API Gateway HTTP API with throttling and reserved concurrency. Cloud deployment is optional and **has not been completed**. The current demonstrable AWS technology integration is Cedar.
 
-1. User enters origin, destination, budget, departure time, optional arrival deadline, preferred travel modes and ranking priority.
-2. Immediate curated suggestions support common aliases and approximate spelling. Open-Meteo geocoding adds Indian place matches after a short debounce. Unknown/multiple matches require a selection; fuzzy matches aren't silently accepted.
-3. Open-Meteo weather and air-quality APIs provide modeled current endpoint conditions. Air-quality metric is **US AQI** (not India's CPCB AQI); PM2.5 and PM10 are shown when available. Current model timestamps and timezone are displayed. Missing data is labeled unavailable. The Auto weather theme responds to departure weather, including fog, sunny, rain, snow, storm, cloud and clear night. Explicit themes override it; reduced-motion preferences are respected.
-4. Python builds a directed multigraph from demo services. Bounded depth-first enumeration explores up to four connected legs, respects departure/arrival times, daily repeating demo services, mode preferences, a budget and user deadline, and filters impossible transfers. Search window = 36 hours. No cyclic city journeys. Ranking uses cost, elapsed time from requested departure, transfers and synthetic comfort. Origin climate increases the demo transfer buffer in fog and puts a heuristic penalty on selected road/exposed modes; it does not calculate real safety probability.
-5. The results list cheapest/fastest/comfort/balanced alternatives according to preference. Each leg has a provider link for independent verification.
-6. A simulated delay or cancellation recomputes pre-departure alternatives and shows in-journey recovery from the affected connection location with the remaining budget. Recovery timing uses demo event assumptions; no real transport status.
-7. Assistance links locate hotels, hospitals, stations, police, food and other services. Actual availability/prices are not retrieved. Emergency 112 is a user-initiated telephone link in India; the app does not dispatch emergency responders. Optional geolocation stays in the browser and creates a shareable map URL without automatically sending it.
+For local SAM emulation, install AWS SAM CLI and Docker, then run `sam validate`, `sam build --use-container`, and `sam local start-api --port 8000` when the ordinary server is stopped. This workflow has not been verified in a SAM container for the submitted prototype.
 
-## 4. AWS integration
+For a future cloud deployment, review [AWS SAM documentation](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html) and the template with an authorized AWS identity. Verify account activation, service eligibility, credits and billing before creating resources. An AWS budget alert is not a hard spending cap. Never commit credentials or promotional codes to Git.
 
-JourneyShield uses Cedar, an AWS-developed open-source
-policy engine, through the cedarpy Python bindings.
+## What makes JourneyShield different?
 
-Cedar evaluates cumulative journey costs and permitted
-transport modes during multimodal graph exploration.
+- Climate conditions inform travel decisions and visual presentation.
+- Recommendations represent connected journeys rather than isolated tickets.
+- A policy engine constrains candidate routes according to traveller choices.
+- Recovery can start from the disrupted connection location instead of forcing a complete restart.
+- Transport alternatives and useful assistance resources are brought together in a single experience.
 
-The application runs locally without AWS cloud
-credentials. Lambda and SAM deployment configurations
-are included, but cloud deployment is pending.
+## Current limitations and future scope
 
-All 11 backend tests passed.
+**Current limitations**
 
-Install dependencies:
-py -m pip install -r requirements.txt
+- Routes, schedules, fares, comfort scores and disruptions are synthetic.
+- Network coverage is limited; arbitrary city pairs may have no demo routes.
+- Weather and air-quality information is modeled current endpoint data, not a route-wide future forecast or official warning.
+- US AQI is not India's CPCB AQI scale. External services may be unavailable.
+- Climate penalties are heuristics, not calibrated risk estimates.
+- External service links do not confirm bookings, opening hours, prices or availability.
+- No user accounts, real-time tracking, automated emergency dispatch or deployed cloud endpoint.
 
-Run:
-py -m backend.server
+**Future improvements**
 
-The same API and frontend are packaged in an AWS Lambda function using API Gateway HTTP API. SAM template provides a publicly accessible demo site and API, with request throttling and a reserved-concurrency setting. No login is built in; do not send personal information. No AWS resources have been created by this archive.
+- Licensed rail, bus and flight schedules with live fare and delay feeds.
+- Route-wide forecasts, official warning integration and time-aware weather updates.
+- Larger network coverage, accessibility-aware preferences and more first/last-mile combinations.
+- Optional Amazon Bedrock grounded explanations using verified route data, without inventing fares or schedules.
+- Consent-based alerts, saved journeys and authenticated cloud deployment.
 
-**You do not need to redeem promotional credits to run the local version.** A free AWS account plan is not eligible for additional promotional credits. Upgrading to a paid account can lead to charges beyond eligible credits, for ineligible services, or after expiry. Verify the account, balance, expiration, applicable services and costs before deploying. Budget alerts and throttling are not a hard total cost cap. Never put a promo code, AWS access key, or credentials in the source or Git.
+## References and acknowledgements
 
-### Option A: local AWS SAM emulation (no deployed cloud resources)
+- [Open-Meteo weather API](https://open-meteo.com/en/docs) and [air quality API](https://open-meteo.com/en/docs/air-quality-api)
+- [Cedar policy language](https://www.cedarpolicy.com/)
+- [cedarpy](https://pypi.org/project/cedarpy/)
+- [AWS SAM documentation](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html)
+- [India Meteorological Department](https://mausam.imd.gov.in/) — official weather advisories
 
-Install AWS SAM CLI and Docker Desktop from their official sites, start Docker, and run from this folder:
+Built by Team Frost Byte for AWS Winter Hacks. ChatGPT assisted with ideation, code generation, debugging, testing, documentation and the captioned demo walkthrough.
 
-```powershell
-sam validate
-sam build --use-container
-sam local start-api --port 8000
-```
+---
 
-Stop the ordinary server first so the port is free. Open http://127.0.0.1:8000. SAM/local Docker images may need to be downloaded. This demonstrates the Lambda/API Gateway integration without a live deployment, subject to your hackathon's rules.
-
-### Option B: cloud (only after confirming billing)
-
-Install AWS CLI v2 and SAM CLI, configure an appropriately permitted IAM identity or an AWS SSO profile (do not create or expose root keys), then:
-
-```powershell
-aws sts get-caller-identity
-sam validate
-sam build --use-container
-sam deploy --guided
-```
-
-Choose a stack name such as journeyshield-demo and your authorized region. Review the changes before deployment; allow IAM role creation if you understand the purpose. Use the JourneyShieldUrl output in the browser. Keep deployment private while testing if needed; the template's demo endpoint is public and not intended for production. If your account rejects reserved concurrency 2 due to a low account quota, ask your AWS administrator/support about the limit rather than disabling budget protections blindly.
-
-When finished, delete the stack and inspect the account for any remaining SAM artifact buckets, IAM or log resources, and billing usage. Do not delete unrelated resources.
-
-```powershell
-sam delete --stack-name journeyshield-demo
-```
-
-Official documentation:
-- AWS free and paid plans: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html
-- AWS promotional code redemption: https://repost.aws/knowledge-center/add-aws-promotional-code
-- SAM: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html
-- Lambda Python runtime: https://docs.aws.amazon.com/lambda/latest/dg/lambda-python.html
-
-## 5. API
-
-- GET /health — health status
-- GET /api/network — cities and supported transport modes
-- POST /api/journeys — JSON itinerary and optional disruption
-
-Example body:
-
-```json
-{"origin":"Kadapa","destination":"Hyderabad","budget":2000,"priority":"fastest","departure":"08:00","modes":["train","bus","cab"],"climate":{"visibility":150,"code":45,"aqi":165},"disruption":{"id":"T01","type":"delay","minutes":90}}
-```
-
-The climate passed to the API is client-provided context, not an authenticated weather observation. Requests deliberately do not include real names, contact details or GPS coordinates.
-
-## 6. AI and limitations
-
-The recommendation engine is explainable graph search and heuristic scoring — not a trained ML model, LLM or real-world risk predictor. Future work: licensed partner schedules/fares, real disruption updates, route-wide weather forecasts, verified service data, accessibility, notification consent, and an optional Amazon Bedrock explanation layer grounded in actual results. Bedrock is not enabled in this prototype, so no unintended model charges can occur.
-
-Transport prices, schedule times, comfort values, routes and simulated events are synthetic. The app is not a booking platform or medical/safety decision system. It only displays climate awareness and links to official weather and emergency resources. Current endpoint conditions aren't a future route forecast. Third-party services may be unavailable or have their own terms and costs. The demo has no account database or persistent journey tracking.
-
-Weather sources: https://open-meteo.com/en/docs and https://open-meteo.com/en/docs/air-quality-api (CAMS model); Indian official weather warnings: https://mausam.imd.gov.in/; Indian emergency system: https://112.gov.in/.
-
-## 7. Git and hackathon submission
-
-If starting a **new** Git repository:
-
-```powershell
-git init
-git add .
-git commit -m "Build JourneyShield climate-aware travel prototype"
-```
-
-If you already have a JourneyShield Git repo, preserve its .git directory, back up your original files and copy new files into that repo after review. Run git status and git diff before committing. Create a GitHub repository via your account, then follow GitHub's own push instructions (do not include secrets). Do not run git init again in an existing repository.
-
-Include the demo video, architecture explanation, AWS integration and limitations. Be honest about the synthetic route dataset, weather model and deployment status. ChatGPT assisted with project ideation, code generation, debugging, tests and documentation; review and adapt the code so you can explain it yourself. Confirm current hackathon submission requirements directly with organizers.
+**JourneyShield · Plan. Adapt. Reach.**
