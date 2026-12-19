@@ -168,8 +168,7 @@ JourneyShield/
 ├── docs/
 │   └── screenshots/        # Actual prototype screenshots
 ├── requirements.txt       # Python dependency
-├── template.yaml           # AWS SAM deployment configuration
-├── DEMO.md                 # Demo presentation outline
+├── template.yaml           # AWS SAM deployment outline
 ├── .gitignore              # Excludes local and sensitive files
 └── README.md
 ```
@@ -236,7 +235,6 @@ Set the following inputs:
 
 These values were verified by executing the project. They are illustrative synthetic schedule outputs, not actual transport availability. The ranking includes a climate heuristic, so the label “fastest” corresponds to the priority-adjusted score rather than a guarantee of earliest real arrival.
 
-See [DEMO.md](DEMO.md) for the original presentation outline. The captioned demo video is a separate submission artifact.
 
 <!-- After uploading the video to YouTube, optionally add its public or unlisted URL here. -->
 
