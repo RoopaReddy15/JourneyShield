@@ -7,6 +7,9 @@
 **Team:** Frost Byte · **Event:** AWS Winter Hacks · **Status:** Working local prototype
 
 [Project idea](#the-idea) · [Features](#key-features) · [Architecture](#system-architecture) · [Run locally](#getting-started) · [Demo](#demonstration) · [Testing](#testing)
+## 🎥 Demo Video
+
+[Watch JourneyShield in action on YouTube](https://youtu.be/c3Jt9tdAU3E)
 
 ![JourneyShield home screen](docs/screenshots/home.jpg)
 
@@ -306,7 +309,7 @@ For a future cloud deployment, review [AWS SAM documentation](https://docs.aws.a
 
 - Routes, schedules, fares, comfort scores and disruptions are synthetic.
 - The expanded network represents 40 locations and 166 synthetic services, not all of India. Arbitrary city pairs or user constraints may have no demo route.
-- Weather and air-quality information is modeled current endpoint data, not a route-wide future forecast or official warning.
+-- Weather and air-quality information is modeled current endpoint data, not a route-wide future forecast or official warning.
 - US AQI is not India's CPCB AQI scale. External services may be unavailable.
 - Climate penalties are heuristics, not calibrated risk estimates.
 - External service links do not confirm bookings, opening hours, prices or availability.
